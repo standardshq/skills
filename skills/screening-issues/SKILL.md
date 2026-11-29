@@ -90,6 +90,10 @@ launches on a named issue (a person's release, a refresh due) screens that issue
 
 Every issue left Ready carries a `priority`: Build's net and Pulse order the pipe by it.
 
+An issue left Ready whose `blockedBy` names an issue still in Backlog gets a `signal`, `Rule:
+backlog_blocker`, unless it already carries one for that blocker. It names the Backlog issue and who
+owns it: its `assignee`, or with none the first active maintainer of its project.
+
 ## The fence
 
 | The issue | Do |

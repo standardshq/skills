@@ -70,7 +70,7 @@ work no live run holds.
 
 In this order: a project whose `context` still holds a `Standing order:` line, which nothing
 executes any more (« set a goal instead »); a red target branch; dead runs and what was relaunched; work relaunched for another
-reason; merged and opened since the last tick; what waits on a person (Merge it, Decisions,
+reason; each Backlog issue that holds a Ready issue (§ Holds, Blocked), with the issue it holds; merged and opened since the last tick; what waits on a person (Merge it, Decisions,
 mockups), oldest first; what Ops could not repair. Issues by title, pull requests by link. Then
 write the tick's time in memory.
 
@@ -129,7 +129,7 @@ from its owner since is not relaunched again: it opens the report as « relaunch
 
 A Ready issue stays Ready while one of these holds it:
 
-- **Blocked:** an issue of its `blockedBy` is not Done.
+- **Blocked:** an issue of its `blockedBy` is not Done (a task of its own parent, while that parent is In progress, never counts: the parent's run orders its tasks).
 - **Same files:** an open pull request, or an issue In progress, changes the same component, locale
   file or module (the issue's `## Seams` against the pull request's file list).
 - **Release:** the fix needs a published version of a package its repository consumes.
