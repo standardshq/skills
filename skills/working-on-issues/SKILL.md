@@ -220,6 +220,7 @@ Install the package manager the repository declares before running its commands.
 | `withheld` | globs a person must approve: workflows, judging files, migrations, `CODEOWNERS` paths, ruleset reviewer patterns |
 | `reviewers` | one `<glob>\t<reviewer>,…` line per pattern: `user:<login>`, `team:<slug>`, or `any:<n>` approvals; name ruleset reviewers by saving `gh api orgs/<org>/teams` as `teams.json` and `gh api repos/<o>/<r>/collaborators` as `users.json` in the folder |
 | `links` | `true` when `## Factory` says `links: on`: runs may publish the running app |
+| `demo` | the Slack channel id of `demo: <id>` in `## Factory`, empty when unset: Land shows each go head that changes a screen there (Land § The demo) |
 | `generated`, `sensitiveData` | never hand-edited; never quoted |
 | `boot`, `apps`, `reset`, `consumes`, `deployWorkflows` | how to run it, seed it, and what it depends on |
 

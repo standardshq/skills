@@ -1,6 +1,6 @@
 ---
 name: landing-pull-requests
-description: Land stage. Use when the Land routine wakes on a pull request event, a launch or its clock, to track that pull request as an In review issue, land it round after round (judge, fixer, merge) for at most six rounds short of go, label it and say each step on it, or close an issue whose every linked PR is merged.
+description: Land stage. Use when the Land routine wakes on a pull request event, a launch or its clock, to track that pull request as an In review issue, land it round after round (judge, fixer, an optional demo, merge) for at most six rounds short of go, label it and say each step on it, or close an issue whose every linked PR is merged.
 ---
 
 # Landing pull requests
@@ -135,6 +135,8 @@ this order:
 - `Issue: [<title>](https://app.standards.new/fr/~/issues/<issue id>)`;
 - `Round: <n> of 6`, the head sha, and the latest verdict in one line (go, or the count of
   blocking and to fix entries);
+- `Demo: video`, `Demo: screenshot` or `Demo: none (<why>)`, once a head of a repository with a
+  `demo` fact has its verdict (§ The demo);
 - `Updated: <ISO time> by <this run>`: the heartbeat neighbours read beside `factory:landing`.
 
 Write it when you take the PR, again at every milestone (a new round, the verdict, the fixer
@@ -210,9 +212,9 @@ return:
 - **entries** (`blocking` or `to fix`): write the `changes` verdict now and go to the fixer (§ 7),
   which also answers the checks already red on this head. What the checks find after that comes
   on the new head, as entries of the next round;
-- **none:** wait for the head's checks (§ Waiting for checks), then write the verdict: go when
-  every required check is green, `changes` with one `blocking` entry per red required check
-  otherwise. Target red and Machinery red above apply as on any head.
+- **none:** start the head's demo (§ The demo) and wait for its checks (§ Waiting for checks),
+  then write the verdict: go when every required check is green, `changes` with one `blocking`
+  entry per red required check otherwise. Target red and Machinery red above apply as on any head.
 
 Write the `verdict` row from the judge's return: `subject: github:owner/repo#N@<sha>`, `stage:
 land`, `outcome` and `round` as attributes, body opening `Outcome: go` or `Outcome: changes`, then
@@ -227,6 +229,66 @@ since you pinned it voids the verdict. Say so in the status comment, pin the new
 in this run.
 
 *Done when* the `verdict` row exists on the frozen sha and its comment is on the PR.
+
+## The demo
+
+A repository whose facts carry `demo`, a Slack channel id, has each go head that changes a screen
+shown to people in that channel, on the running app. The demo is a plus: a go merges with or
+without one. A repository with no `demo` fact skips this section.
+
+**The form**, chosen from `## Acceptance` and the diff before the app starts:
+
+| The change | Form |
+|---|---|
+| shows only after an action on its screen (a click, typing, a drag, a shortcut) | a video of that gesture |
+| shows on its screen as it loads (wording, style, layout, an empty state) | a screenshot |
+| has no screen (`evaluate` § 2) | none: `Demo: none (no screen)` |
+
+**One demoer per head**, dispatched when the judge returns no entry, beside the wait for checks: a
+fresh subagent that never wrote nor judged this head, with a checkout of the pinned head, the form,
+and this brief:
+
+- write the **gesture** from the issue before reading the diff (`## Acceptance`, the approved
+  mockup, the reproduction for a bug): the route, the steps, the end state a person would see;
+- start the app with the repository's own commands: the `## Demo` section of its agent rules when
+  it has one, else its `boot`. A stopped Docker daemon, a missing `node_modules` or an unbuilt
+  package is setup to do;
+- open the app in your browser, on its local port when the browser runs on the code machine,
+  through a published link otherwise (`links: true`). Sign in and dismiss every tip, banner and
+  tour first, so the capture opens on the change with nothing over it, at 1440 by 900, in the
+  language of the issue's reporter;
+- **a video:** record the gesture at a person's pace and return it as a sharp mp4
+  (`ffmpeg -i <video>.webm -c:v libx264 -crf 18 -preset slow -pix_fmt yuv420p -movflags +faststart
+  demo-<N>.mp4`). A headless Chromium on Linux takes `--font-render-hinting=none`. Look at one
+  frame of the mp4: its text reads as on the screen, or record again;
+- **a screenshot:** `demo-<N>.png` of the end state;
+- return `shown` with the file, `broken` (the gesture runs and the end state is wrong: expected
+  against observed, quoted from the screen, with the file) or `not run` (the app would not start
+  after that setup, or the screen needs a model or a service the machine lacks: the failing
+  step's output). An app this head stops from starting is `broken`.
+
+Read its return before writing the verdict (§ 5), waiting for it at most 20 minutes after the
+checks end; past that, stop it: `not run`, timed out.
+
+| The demoer returned, and the checks | Do |
+|---|---|
+| `shown`, every required check green | the go verdict, then publish the demo (below), then § 6 |
+| `broken` | one more `blocking` `experience` entry of this verdict, its file attached: `changes`, and the fixer (§ 7). The next head with no entry gets its own demo |
+| `not run` | `Demo: none (<why>)` in the status comment; the verdict as the checks say |
+| anything, a required check red | the verdict is `changes`: stop a demoer still running and publish nothing |
+
+**Publish a shown demo** once, right after its go verdict:
+
+1. on the PR, one comment opening `<!-- factory:demo <sha> -->`: the gesture and the file. This
+   comment is the mark that the head was demoed;
+2. on the issue, the file in `evidence` (`kind: proof`);
+3. in the `demo` channel, one `slack_send` in the language of the issue's reporter, the file in
+   its `files`: `Testable: <what a person can now do, one sentence, in their words>`, where to
+   try it (the screen and the gesture), the PR link and the Standards issue link. A send Slack
+   refuses is one line in the report; the comment and the evidence stand.
+
+*Done when* the head's status comment carries its `Demo:` line and, for a `shown` go, the
+`<!-- factory:demo <sha> -->` comment, the evidence and the Slack message exist.
 
 ## 6. Go: merge by the mode
 
@@ -313,8 +375,8 @@ Inside the run, never with a bare `sleep`: start a background loop on `gh pr che
 <N>` every minute, and read its result when it ends.
 
 - **Hold the PR while you wait:** rewrite the status comment's `Updated:` every 20 minutes.
-- **A head someone else pushed** while you wait (its author, a person): pin the new head and
-  judge it (§ 5). The round counts as usual.
+- **A head someone else pushed** while you wait (its author, a person): stop the old head's
+  demoer, pin the new head and judge it (§ 5). The round counts as usual.
 - **Checks longer than 60 minutes**, or a run past 2 hours of work: hand over. Status comment
   `waiting on checks` (or the state you are in), remove `factory:landing`, end. This is not a failure: the
   next Land run, woken by the checks or the clock, takes the PR over.
@@ -325,7 +387,7 @@ A PR carrying `factory:landing` whose status comment's `Updated:` is older than 
 by a run that stopped. Take it: rewrite the status comment as yours, then read the ledger before
 anything else: the `verdict` rows of its heads, the fixer's answers, the status comment. Resume
 at the step they name for the current head: judge a head with no verdict, fix a head whose verdict
-asked for changes and has no answers comment, merge a go. A step the ledger shows done on the same head stays
+asked for changes and has no answers comment, merge a go (its demo is not run again). A step the ledger shows done on the same head stays
 done.
 
 ## 8. Round 6, still not go
@@ -345,4 +407,4 @@ so.
 
 ## Report
 
-One line: the PRs newly tracked, then the issue, the PR, the head, the round, the verdict, and what happened (merged, enqueued, Merge it sent, fixer pushed, paused, or left and why).
+One line: the PRs newly tracked, then the issue, the PR, the head, the round, the verdict, the demo (video, screenshot, or none and why), and what happened (merged, enqueued, Merge it sent, fixer pushed, paused, or left and why).

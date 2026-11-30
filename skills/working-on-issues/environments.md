@@ -67,8 +67,8 @@ missing. A routine run cannot ask for a key: `request_setup` offers keys only to
 person in a conversation.
 
 **Published links** (`*.standards.run`, `publish_port`, on the Standards agent only): publish the
-running app, and attach its link to a `design` Decision or to Merge it, only
-when the repository's facts say `links: true`. No link is published
+running app, and attach its link to a `design` Decision or to Merge it, or open Land's demo
+through it, only when the repository's facts say `links: true`. No link is published
 otherwise.
 
 ## Choosing one
@@ -82,6 +82,9 @@ or a database) or takes too long.
 
 **Links** are off by default. Ask the person, per repository, whether runs may publish the running
 app; on yes, write `links: on` under the `## Factory` section of that repository's `AGENTS.md`.
+
+**The demo** is off by default too. A person who asks to see each landed change adds `demo: <Slack
+channel id>` to the same section, and invites the Standards app to that channel when it is private.
 
 A **harness** runs a routine with the person's own coding agent and provider account:
 

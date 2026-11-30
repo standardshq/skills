@@ -19,7 +19,8 @@
  * A `## Factory` section of the checkout's `AGENTS.md` overrides discovery,
  * one `key: value` per line, optionally a list item: `targetBranch: <branch>`,
  * `skipVerify: <command>`, `withheld: <glob>`, `merge: direct` (Land merges
- * itself) and `links: on` (runs publish the running app). Any other key is
+ * itself), `links: on` (runs publish the running app) and `demo: <Slack channel
+ * id>` (Land shows a go head that changes a screen there). Any other key is
  * ignored.
  *
  * A `## Verification` section of `AGENTS.md`, else `CLAUDE.md`, else
@@ -29,7 +30,8 @@
  * The script reads files and runs git on the checkout; it never calls GitHub.
  * It prints one JSON object of facts, each string newline-joined when it
  * holds a list, plus `gate`: "ci" when required checks exist, else "verify"
- * when `verify` holds a command, else "none"; `links` is a boolean.
+ * when `verify` holds a command, else "none"; `links` is a boolean; `demo` is
+ * the channel id, empty when unset.
  * `reviewers` is one `<glob>\t<reviewer>[,<reviewer>…]` line per pattern, a
  * reviewer being `user:<login>`, `team:<slug>` or `any:<count>` (that many
  * approvals from anyone who may approve); an id the folder cannot name stays
@@ -214,7 +216,7 @@ function sectionLines(text, title) {
 
 /** The `key: value` lines under the `## Factory` heading of AGENTS.md, as lists of values per key. */
 function factoryInstructions(agents) {
-  const instructions = { targetBranch: [], skipVerify: [], withheld: [], merge: [], links: [] };
+  const instructions = { targetBranch: [], skipVerify: [], withheld: [], merge: [], links: [], demo: [] };
   for (const line of sectionLines(agents, "Factory")) {
     const match = line.match(/^\s*(?:[-*]\s+)?(\w+):\s*(.+?)\s*$/);
     if (match && match[1] in instructions) instructions[match[1]].push(match[2]);
@@ -441,6 +443,7 @@ export async function discover({ checkout, github, listed = [] }) {
     mode: queue ? "queue" : instructions.merge.at(-1) === "direct" ? "direct" : "human",
     method: mergeMethod({ repo, queue, allowedMethods: rules.allowedMethods }),
     links: ["on", "true", "yes"].includes(instructions.links.at(-1)?.toLowerCase()),
+    demo: instructions.demo.at(-1) ?? "",
     verify: verify.join("\n"),
     withheld: withheldGlobs({
       files,
