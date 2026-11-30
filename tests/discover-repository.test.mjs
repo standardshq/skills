@@ -315,6 +315,10 @@ describe("factory section", () => {
     assert.equal(discover().facts.links, false);
     assert.equal(discover({ files: { "AGENTS.md": "## Factory\n\n- links: on\n" } }).facts.links, true);
   });
+  test("demo is empty when absent and the channel id when set", () => {
+    assert.equal(discover().facts.demo, "");
+    assert.equal(discover({ files: { "AGENTS.md": "## Factory\n\n- demo: C0123ABCD\n" } }).facts.demo, "C0123ABCD");
+  });
   test("a Verification section in AGENTS.md is the verify list", () => {
     const { facts } = discover({ files: { "AGENTS.md": "## Verification\n\n- `pnpm typecheck`\n- `pnpm test`\n" } });
     assert.equal(facts.verify, "pnpm typecheck\npnpm test");
