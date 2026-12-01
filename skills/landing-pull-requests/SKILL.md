@@ -88,9 +88,21 @@ net:
 | merged | `status: done`, `closeReason: done`; for a parent, the same on each of its tasks In review |
 | closed unmerged, the issue In review, or a parent In progress | `status: backlog` and a `released` row naming them, so Screening decides what is left; for a parent, its tasks In review return to `ready` |
 
+**Release what a `done` held**, in the same pass: every issue whose `blockedBy` names an issue
+this pass set Done loses that entry, under a `signal` on it, `Rule: unblocked`, naming the blocker
+and the pull request that merged.
+
+**The net also reads the tasks left behind**, every task that is not Done under a parent that is:
+
+| The task | Write |
+|---|---|
+| In review, its parent closed `done` | `status: done`, `closeReason: done` |
+| in any other status, or its parent closed for another reason | once per task, a `signal` on it, `Rule: task_orphaned`, naming the parent and why the task stays open |
+
 *Done when* each PR this run tracks is in exactly one issue's `pullRequests` and carries its link
-line and `factory:tracked`, and no issue this run read still shows In review with every linked PR
-merged or closed.
+line and `factory:tracked`, no issue this run read still shows In review with every linked PR
+merged or closed, no `blockedBy` names an issue this run set Done, and for the net no task In
+review sits under a parent closed `done`.
 
 ## 3. Take the pull request
 

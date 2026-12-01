@@ -71,7 +71,8 @@ work no live run holds.
 In this order: a project whose `context` still holds a `Standing order:` line, which nothing
 executes any more (« set a goal instead »); a red target branch; dead runs and what was relaunched; work relaunched for another
 reason; merged and opened since the last tick; what waits on a person (Merge it, Decisions,
-mockups), oldest first; what Ops could not repair. Issues by title, pull requests by link. Then
+mockups), oldest first; each Backlog issue that holds a Ready issue (§ Holds, Blocked), with the
+issue it holds and its owner; what Ops could not repair. Issues by title, pull requests by link. Then
 write the tick's time in memory.
 
 *Done when* every relaunch of this tick and every wait on a person appears in the report.

@@ -29,6 +29,9 @@ short name, added here in the same change.
 | `unlaunched` | an issue In progress whose move no launch backs (`workflow.md` § Launch) |
 | `umbrella` | an issue In progress whose tasks carry an `origin` other than `design`: its tasks are the work |
 | `blocked` | an issue In progress with a `blockedBy` issue not Done |
+| `blocked_by_backlog` | an issue left Ready while a `blockedBy` issue sits in Backlog, routed by nobody (written by Screening) |
+| `unblocked` | Land removed a `blockedBy` entry because that blocker reached Done |
+| `task_orphaned` | a task still open under a parent that is Done, which Land could not close |
 | `two_runs` | two neighbours on one issue or one pull request |
 | `pr_tracked_twice` | one pull request in two issues' `pullRequests` |
 | `duplicate_pull_request` | two open pull requests for one issue |
