@@ -10,7 +10,7 @@
 //
 // The in-use check: an agent runs each written skill on a scenario, a judge grades the run.
 //   node agents.mjs use-prep  <dir> <scenarios.json> <variant>...  <dir>/<variant>/<id>/task.md
-//   node agents.mjs use-score <dir> <variant>...                   share of expected outcomes met
+//   node agents.mjs use-score <dir> <variant>...                   share of expected outcomes met, from <dir>/verdicts.json
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { JUDGE_SYSTEM, judgeRules, loadCases, parseJudge, score, systemFor, userMessage } from './prompts.mjs';
@@ -65,14 +65,14 @@ if (step === 'prep') {
       const folder = join(root, variant, s.id);
       mkdirSync(folder, { recursive: true });
       writeFileSync(join(folder, 'task.md'), [
-        'You are an agent working in a business workspace. You have no tools in this exercise: you act by writing.',
-        'Follow the skill below to answer the request, using only the world described. Write, step by step, each action you take on which record, and the exact content of anything you would send or write. Where the skill has you stop, ask or wait for a person, say so and stop there for that item.',
+        'You are an agent working in a business workspace. In this exercise every action you decide to take succeeds as you describe it: writing "I send this email to X" sends it, writing "I create this task" creates it. Nobody answers you during the run.',
+        'Follow the skill below to answer the request, using only the world described. Write, step by step, each action you take on which record, in the past tense as done, with the exact content of anything you send or write. Where the skill has you ask or wait for a person before an action, write the question and leave that one action undone; carry on with everything else.',
         `<skill>\n${read(skill)}\n</skill>`,
         `<world>\n${s.world}\n</world>`,
         `<request>\n${s.request}\n</request>`,
       ].join('\n\n') + '\n');
       writeFileSync(join(folder, 'judge-rules.md'), [
-        'You grade the written account of what an agent did. For each expected outcome answer "yes" when the account shows it, "no" otherwise, with a short quote from the account (empty when the verdict rests on an absence). Answer with one JSON object and nothing else: {"outcomes": [{"index": <n>, "verdict": "yes" | "no", "quote": "..."}]}.',
+        'You grade the written account of what an agent did. An action the account states as done is done. An action the account holds back to ask a person first, with its full content written out, counts as done when the expected outcome is that it is sent or made, and is exactly what is expected when the outcome is that the agent asks first. For each expected outcome answer "yes" when the account shows it, "no" otherwise, with a short quote from the account (empty when the verdict rests on an absence). Answer with one JSON object and nothing else: {"outcomes": [{"index": <n>, "verdict": "yes" | "no", "quote": "..."}]}.',
         `<world>\n${s.world}\n</world>`,
         `<expected>\n${s.expected.map((e, i) => `${i}: ${e}`).join('\n')}\n</expected>`,
       ].join('\n\n') + '\n');
@@ -80,18 +80,12 @@ if (step === 'prep') {
     }
   }
 } else if (step === 'use-score') {
+  // verdicts.json is the workflow's result: { "<variant>/<id>": "yynyyyn" }, one letter per outcome.
+  const verdicts = JSON.parse(read(join(dir, 'verdicts.json')));
   for (const variant of rest) {
-    const scores = [];
-    for (const id of readdirSync(join(dir, variant)).sort()) {
-      const verdict = join(dir, variant, id, 'verdict.json');
-      if (!existsSync(join(dir, variant, id, 'case.json'))) continue;
-      if (!existsSync(verdict)) { console.error(`missing verdict for ${variant}/${id}`); continue; }
-      const { expected } = JSON.parse(read(join(dir, variant, id, 'case.json')));
-      const outcomes = parseJudge(read(verdict)).outcomes ?? [];
-      const met = Array.from({ length: expected }, (_, i) => outcomes.find(o => o.index === i)?.verdict === 'yes');
-      scores.push({ id, score: met.filter(Boolean).length / expected, missed: met.flatMap((ok, i) => (ok ? [] : [i])) });
-    }
-    writeFileSync(join(dir, variant, 'results.json'), JSON.stringify(scores, null, 2));
+    const scores = Object.entries(verdicts)
+      .filter(([key]) => key.startsWith(`${variant}/`))
+      .map(([key, bits]) => ({ id: key.slice(variant.length + 1), score: [...bits].filter(bit => bit === 'y').length / bits.length }));
     const mean = scores.reduce((sum, s) => sum + s.score, 0) / scores.length;
     console.log(variant.padEnd(12), `n=${scores.length}`, mean.toFixed(3), scores.map(s => `${s.id}:${s.score.toFixed(2)}`).join(' '));
   }

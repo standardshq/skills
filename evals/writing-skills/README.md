@@ -11,12 +11,13 @@ the Standards repository.
 |---|---|
 | `cases/synthetic.json` | 18 briefs from invented people, with the facts a skill has to keep and the names it has to drop |
 | `cases/real/` | real workspace skills to transpose: git-ignored, never published |
-| `guides/` | the frozen guides compared: `baseline` (first version), `v1`, `v2` (tuned), `mattpocock` (the original, a control) |
+| `guides/` | the frozen guides compared: `baseline` (first version), `v1`, `v2` (tuned on the text score), `v3` (marks carry a value, one missing value sets one item aside), `mattpocock` (the original, a control) |
 | `checks.mjs` | 18 house-style checks a regex or a count settles |
 | `rubric.json` | 15 house-style rules the judge answers yes, no or na to |
 | `prompts.mjs` | what the writer and the judge read, and the score |
 | `agents.mjs` | prepares the folders the agents read, and scores what they wrote |
 | `pass.workflow.js` | the Claude Code workflow that runs one pass: one writer and one judge per case |
+| `use.workflow.js` | the workflow of the in-use check: an agent runs each written skill on a scenario, a judge grades its account |
 | `report.py` | scores of a pass by split, and what fails on the training cases |
 
 A case's score is the mean of three parts: mechanical checks, house style, and fidelity
@@ -45,3 +46,23 @@ One repetition per case: the same pass replayed moves by about 0.04 per case, so
 counts only when its gain over the previous guide is several times the standard error. The
 judge is unstable on `no_restating`. The rubric grades this repository's house style: a
 guide that does not teach it scores low on style whatever the quality of its advice.
+
+## In use
+
+The text score says whether a skill is written in the house style and keeps its facts. It
+does not say whether an agent that follows the skill does the job: across 36 skills the two
+did not move together. The in-use check measures that. A scenario is a request, a world
+with traps, and six or seven outcomes a correct run shows; scenarios are written without
+seeing any skill.
+
+```bash
+node agents.mjs use-prep runs/agents/use runs/agents/use/scenarios.json <variant>...
+```
+
+Then run `use.workflow.js` on that folder, save its `verdicts` as `verdicts.json` there, and
+`node agents.mjs use-score runs/agents/use <variant>...`.
+
+One run per skill is noisy: a single skill can move by 0.7 between two runs, and twelve
+cases give a standard error near 0.1. Read a difference between two guides only when it
+holds over several runs. The scenarios of the real cases are not published; the published
+bench has no in-use scenarios yet.

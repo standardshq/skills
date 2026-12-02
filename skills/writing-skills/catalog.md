@@ -9,11 +9,16 @@ its author has never met.
 - Written in English.
 - It names no person, client, company or workspace, and carries no decision with its date.
   A draft that says "validated by Anna on 12 March" keeps the rule and drops the sentence.
-- A value that changes from one team to the next is a mark with the question to ask:
+- A value that changes from one team to the next, and changes what a run does, is a mark:
+  the value the skill runs with until the team answers, then the question. Take the value
+  from the draft when it gives one.
 
   ```text
-  TO CONFIRM: after how many days unpaid does the first reminder go out?
+  TO CONFIRM (runs with 8 days): after how many days unpaid does the first reminder go out?
   ```
+
+  A mark is a question for setup. A run uses the value it carries and goes on: write no
+  step that waits for a mark to be answered.
 
 - Another skill is cited by its backticked name: a link to a record exists in one workspace
   only.
@@ -25,7 +30,9 @@ its author has never met.
 - A step that sends something outside the workspace or spends money asks the person first,
   and says so in the step itself.
 - It reads before it writes, so a second run changes nothing the first one settled.
-- When a value it needs is missing, it stops and asks.
+- When one item lacks a value it needs, the run sets that item aside, says what is missing,
+  and finishes the others. It stops altogether only when nothing can be done without the
+  answer.
 
 ## One home across the catalog
 
