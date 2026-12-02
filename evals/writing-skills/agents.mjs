@@ -7,6 +7,10 @@
 //   node agents.mjs prep  <dir> <variant>      one folder per case
 //   node agents.mjs proof <dir> <skill.md>...  one folder per existing skill, to grade as it is
 //   node agents.mjs score <dir>                results.jsonl from answer.md + verdict.json
+//
+// The in-use check: an agent runs each written skill on a scenario, a judge grades the run.
+//   node agents.mjs use-prep  <dir> <scenarios.json> <variant>...  <dir>/<variant>/<id>/task.md
+//   node agents.mjs use-score <dir> <variant>...                   share of expected outcomes met
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { JUDGE_SYSTEM, judgeRules, loadCases, parseJudge, score, systemFor, userMessage } from './prompts.mjs';
@@ -51,6 +55,46 @@ if (step === 'prep') {
   writeFileSync(join(dir, 'results.jsonl'), rows.map(row => JSON.stringify(row)).join('\n') + '\n');
   const cell = value => (value === null ? ' -  ' : value.toFixed(2));
   for (const row of rows) console.log(row.prompt_id.padEnd(40), (row.tags ?? []).join(',').padEnd(10), cell(row.grade.score), cell(row.grade.mechanical), cell(row.grade.style), cell(row.grade.fidelity));
+} else if (step === 'use-prep') {
+  const [scenariosPath, ...variants] = rest;
+  const root = dir;
+  for (const variant of variants) {
+    for (const s of JSON.parse(read(scenariosPath))) {
+      const skill = join(dirname(root), variant, s.id, 'answer.md');
+      if (!existsSync(skill)) { console.error(`no written skill for ${variant}/${s.id}`); continue; }
+      const folder = join(root, variant, s.id);
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, 'task.md'), [
+        'You are an agent working in a business workspace. You have no tools in this exercise: you act by writing.',
+        'Follow the skill below to answer the request, using only the world described. Write, step by step, each action you take on which record, and the exact content of anything you would send or write. Where the skill has you stop, ask or wait for a person, say so and stop there for that item.',
+        `<skill>\n${read(skill)}\n</skill>`,
+        `<world>\n${s.world}\n</world>`,
+        `<request>\n${s.request}\n</request>`,
+      ].join('\n\n') + '\n');
+      writeFileSync(join(folder, 'judge-rules.md'), [
+        'You grade the written account of what an agent did. For each expected outcome answer "yes" when the account shows it, "no" otherwise, with a short quote from the account (empty when the verdict rests on an absence). Answer with one JSON object and nothing else: {"outcomes": [{"index": <n>, "verdict": "yes" | "no", "quote": "..."}]}.',
+        `<world>\n${s.world}\n</world>`,
+        `<expected>\n${s.expected.map((e, i) => `${i}: ${e}`).join('\n')}\n</expected>`,
+      ].join('\n\n') + '\n');
+      writeFileSync(join(folder, 'case.json'), JSON.stringify({ id: s.id, expected: s.expected.length }));
+    }
+  }
+} else if (step === 'use-score') {
+  for (const variant of rest) {
+    const scores = [];
+    for (const id of readdirSync(join(dir, variant)).sort()) {
+      const verdict = join(dir, variant, id, 'verdict.json');
+      if (!existsSync(join(dir, variant, id, 'case.json'))) continue;
+      if (!existsSync(verdict)) { console.error(`missing verdict for ${variant}/${id}`); continue; }
+      const { expected } = JSON.parse(read(join(dir, variant, id, 'case.json')));
+      const outcomes = parseJudge(read(verdict)).outcomes ?? [];
+      const met = Array.from({ length: expected }, (_, i) => outcomes.find(o => o.index === i)?.verdict === 'yes');
+      scores.push({ id, score: met.filter(Boolean).length / expected, missed: met.flatMap((ok, i) => (ok ? [] : [i])) });
+    }
+    writeFileSync(join(dir, variant, 'results.json'), JSON.stringify(scores, null, 2));
+    const mean = scores.reduce((sum, s) => sum + s.score, 0) / scores.length;
+    console.log(variant.padEnd(12), `n=${scores.length}`, mean.toFixed(3), scores.map(s => `${s.id}:${s.score.toFixed(2)}`).join(' '));
+  }
 } else {
   console.error('usage: node agents.mjs prep <dir> <variant> | proof <dir> <skill.md>... | score <dir>');
   process.exit(2);
