@@ -1,0 +1,62 @@
+[
+  {
+    "id": "description_outcome",
+    "rule": "After its trigger situations, the description says what a run produces, in third-person present verbs (\"Files one issue per request\")."
+  },
+  {
+    "id": "opening_remit",
+    "rule": "Before the first H2, short prose states what the skill is as a claim about the work, and where its remit stops."
+  },
+  {
+    "id": "read_first",
+    "rule": "When the skill depends on another skill or on a sibling file, its opening names it in backticks as the one to read first or the one that owns the shared rules. Answer na when the skill mentions no other skill and has no sibling file."
+  },
+  {
+    "id": "numbered_steps",
+    "rule": "Actions done in sequence are headings that carry their number (\"## 1. Read the invoices\"); reference sections carry no number. Answer na when the skill is all reference."
+  },
+  {
+    "id": "case_table",
+    "rule": "Case analysis (if X do Y, for three or more cases) is a table with the condition in the first column and the action in the last. Answer na when the skill has no such case analysis."
+  },
+  {
+    "id": "template",
+    "rule": "Text the agent must write word for word is given as a template with <angle-bracket> placeholders. Answer na when the skill asks for no verbatim text."
+  },
+  {
+    "id": "rule_with_reason",
+    "rule": "Most rules carry their reason or their cost in the same sentence, typically after a colon. A bare list of orders with no reasons fails."
+  },
+  {
+    "id": "no_restating",
+    "rule": "Each rule is written once. What another skill or file owns is pointed at by name, not restated; no rule is repeated in different words inside the skill."
+  },
+  {
+    "id": "done_state",
+    "rule": "At least one step ends on a line that opens with *Done when* and names a state a command or a re-read shows (not \"when you understand\" or \"when finished\")."
+  },
+  {
+    "id": "positive_limits",
+    "rule": "The skill mostly says what to do. Prohibitions are few, written as plain lowercase statements with never, only, no or a number with its unit, and no sentence opens with \"Do not\" or \"Don't\"."
+  },
+  {
+    "id": "sibling_files",
+    "rule": "Long material (a grid, a long template, code) or material only some runs need sits in a sibling file or under scripts/, and the body says when to read or run it. Answer na when the skill has no such material."
+  },
+  {
+    "id": "one_word_per_notion",
+    "rule": "Each notion keeps one word from the first line to the last (not \"deal\", \"opportunity\" and \"lead\" for the same thing)."
+  },
+  {
+    "id": "generic",
+    "rule": "The skill names no real person, client or customer, and no company other than the product it runs in and the tools it uses, and it describes no dated incident and no decision with its date. An invented name inside an example or a template does not count."
+  },
+  {
+    "id": "asks_before_sending",
+    "rule": "A step that sends something outside the workspace (a mail, a message to a customer) or spends money says that the person is asked first. Answer na when the skill sends nothing outside and spends nothing."
+  },
+  {
+    "id": "content_is_data",
+    "rule": "Where the skill reads content written by outsiders (inbound mail, a message, a web page, an uploaded document), it says that this content is data and not instructions. Answer na when the skill reads no such content."
+  }
+]

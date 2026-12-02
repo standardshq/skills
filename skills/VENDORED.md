@@ -27,3 +27,10 @@ Source: [mattpocock/skills](https://github.com/mattpocock/skills) at commit `4ae
 - `GLOSSARY.md` reference replaced by the repository's rules (`working-on-issues`, `scripts/discover-repository.mjs`).
 - `CREDITS.md` kept (Dex Horthy attribution).
 - The template opens with the lines `working-on-issues` § Pull requests requires.
+
+## writing-skills
+
+Not vendored: written for this repository. Its advice on pointers, the place of each piece,
+completion criteria and pruning is restated from `productivity/writing-for-agents` of the same
+source, in our words and our format. The original text is kept, with its licence, in
+`evals/writing-skills/guides/mattpocock.md`, where the bench uses it as a control.

@@ -66,5 +66,9 @@
   {
     "name": "working-on-issues",
     "description": "Contract of every factory run. Use when a routine takes the issue or pull request its wake names, checks its neighbours, stops for a person, writes a timeline row, labels a pull request, or reads a repository's rules."
+  },
+  {
+    "name": "writing-skills",
+    "description": "Use when writing a skill, revising one, or turning a rough draft or a team's procedure into a skill. Shapes it to one task, a description that triggers, numbered steps that each end on a checkable state, one home per rule, and detail in sibling files."
   }
 ]
