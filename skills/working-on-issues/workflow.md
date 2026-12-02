@@ -90,6 +90,10 @@ Every pipe, count, limit and report of the factory is made of issues that are no
 reached only through its parent, by the Build run that holds the parent. An umbrella whose tasks
 carry another `origin` is an older container: its tasks are the work, each on its own.
 
+A task's `blockedBy` names sibling tasks and orders them inside the parent's run
+(`executing-issues` § A parent and its tasks): it holds the task until those siblings are In
+review, and holds nothing outside that run.
+
 ## Launch
 
 Build takes an In progress issue only when the latest move into In progress was a person's, was

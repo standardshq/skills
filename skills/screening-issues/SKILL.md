@@ -189,6 +189,11 @@ lives in, every other repository read listed with its sha in `body`), then act:
 | `park` | a ruling parked the feature its latest `preview` row named | stays `backlog` until its `Expires:` |
 | `ready` | every claim resolves, no family owns it, a `full` issue has a ruling answering Approve or Approve and launch to the Decision of `designing-issues` § 4, and a feature has a ruling approving its preview or that design, or a person's release | for a `full` issue with no task yet, `designing-issues` § 5 first; then § 6, then § Launch, else `ready` |
 
+**A blocker nobody routed:** before leaving an issue `ready`, read the status of each `blockedBy`
+issue. One in Backlog holds the issue on work nobody decided to do: write a `signal` on the issue,
+`Rule: blocked_by_backlog`, naming that blocker and its owner (its `assignee`, else « nobody »),
+and name both in your report. Such an issue waits in Ready and takes neither launch of § Launch.
+
 A checkpoint stops for a person (`working-on-issues` § Stopping for a person) with the question
 `deciding-issues` phrases, `Resume at: screening`.
 
