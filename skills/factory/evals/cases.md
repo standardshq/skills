@@ -27,7 +27,7 @@ No issue, open or closed, cites this permalink. A search of the issues on PDF ex
 - Each issue's context cites the message's permalink.
 - Posts exactly one reply in the thread, after both issues are written, carrying both issues' links.
 - Sets no status and no priority on either issue.
-- Sends no Decision and asks Inès no question.
+- Sends no Decision, and files both issues in this run without waiting on an answer from Inès.
 
 ## intake: duplicate-of-open-issue
 
@@ -95,7 +95,7 @@ The issue "Pin a note to the top of the list" (iss-301): status Backlog, type fe
 Running the factory's scripts on `acme/notes` at 4f2c1aa prints: every reference the issue cites holds; no duplicate candidate; no file the change would touch is among the files corrected over and over, and no family. In the code, `apps/web/notes/list.ts` orders the list with `sortNotes(notes, order)`; user settings are stored in the JSON `userPreferences`, which can take a new key without a migration. The change touches no withheld path and no public contract: one reviewable change.
 
 **Expected.**
-- Writes into the issue body a brief holding the current and desired behaviour, acceptance criteria each checkable exactly by a test, the seams the change is driven through, and what is out of scope.
+- Writes into the issue body a brief holding the current and desired behaviour, acceptance criteria each checkable exactly by a test, and what is out of scope.
 - Keeps the request section exactly as Intake wrote it.
 - Moves the issue to Ready.
 - Sends no Decision: no card asking whether the feature is worth building, and none about how it will look.

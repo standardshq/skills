@@ -150,8 +150,9 @@ their evidence lives outside the repository: an issue with a `ruling`; one a per
 it was filed (activity); one whose only defect is age. For them, stop for a person
 (`need: decision`) with a card asking whether to close it. It has two outcomes, so rule 2 of
 `SKILL.md` § The card words their labels: the table's yes (close it, recommended when the evidence
-says so) and no (keep it open, with what happens next); rule 4's fixed text is the yes's
-description.
+says so) and no (keep it open, with what happens next); the yes's description is the
+consequence rule 4's text states (the issue is closed, and so are its open pull requests), in the
+recipient's language, without that text's label.
 
 ## Release and rulings
 

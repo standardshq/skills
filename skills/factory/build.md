@@ -57,8 +57,9 @@ written and the run ends, a refusal that stops for a person leaving the issue st
 **The premise.** Check it on the target branch: what the issue cites still exists, what it asks
 is still missing. The work already landed, or the premise is gone: a `decision` checkpoint that
 asks whether to close the issue and names what overtook it. It has two outcomes, so its card is
-rule 2's yes and no (`SKILL.md` § The card): the yes recommended, with rule 4's fixed text as its
-description.
+rule 2's yes and no (`SKILL.md` § The card): the yes recommended, described by the consequence rule 4's text
+states (the issue is closed, and so are its open pull requests), in the recipient's language,
+without that text's label; the no says Build goes on with the issue as it is.
 
 **The workspace.** For each repository of the issue's `project`: read its facts (`SKILL.md`
 § Repository facts), fetch `targetBranch`, and check out the issue's branch: the one Build's
