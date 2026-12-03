@@ -353,6 +353,11 @@ test("parseCases fails loudly on a case missing a section", () => {
   assert.throws(() => parseCases(md), /land: no-world has no \*\*World\.\*\* section/);
 });
 
+test("parseCases fails loudly on an expected outcome wrapped onto a second line", () => {
+  const md = "## watch: wrapped\n**Request.** r\n**World.** w\n**Expected.**\n- one cut\n  short\n- two\n";
+  assert.throws(() => parseCases(md), /watch: wrapped has a line under \*\*Expected\.\*\* that is not an outcome: +short/);
+});
+
 test("the stage cases hold three cases and a near-miss per stage, five to seven outcomes each", () => {
   const cases = parseCases(readFileSync(fileURLToPath(new URL("../skills/factory/evals/cases.md", import.meta.url)), "utf8"));
   const perStage = Object.fromEntries(["intake", "triage", "build", "land", "watch"].map(stage => [stage, cases.filter(c => c.stage === stage).length]));

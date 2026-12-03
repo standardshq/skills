@@ -273,7 +273,10 @@ export function parseCases(markdown) {
     });
     if (!(starts[0] < starts[1] && starts[1] < starts[2])) throw new Error(`${stage}: ${id} must hold Request, World and Expected in that order`);
     const field = i => body.slice(starts[i] + `**${CASE_FIELDS[i]}.**`.length, starts[i + 1]).trim();
-    const expected = field(2).split("\n").filter(line => line.startsWith("- ")).map(line => line.slice(2).trim());
+    const lines = field(2).split("\n").filter(line => line.trim());
+    const stray = lines.find(line => !line.startsWith("- "));
+    if (stray !== undefined) throw new Error(`${stage}: ${id} has a line under **Expected.** that is not an outcome: ${stray}`);
+    const expected = lines.map(line => line.slice(2).trim());
     if (!expected.length) throw new Error(`${stage}: ${id} has no expected outcome`);
     return { id, stage, request: field(0), world: field(1), expected };
   });
