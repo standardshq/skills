@@ -55,7 +55,7 @@ A **neighbour** is another live run of the factory; two on one piece of work is 
 - **Watch sees every run**: it launches the owner on work no live run is on, relaunches a run that
   died, and tells a person when a stage stops. A stage run never launches another routine.
 - **Two hours of work** end a Triage run as a failure (`timeout`), and a Build run that ticked no
-  task of its plan in that time. A Build run that dies resumes at the first unticked task.
+  task of its plan in the last two hours. A Build run that dies resumes at the first unticked task.
 - **Two neighbours on one piece of work**: the one that noticed writes `Rule: two_runs`, and ends.
   A run woken by a push while a live run of its routine holds the issue is no neighbour: no row.
 

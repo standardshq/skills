@@ -57,7 +57,7 @@ A piece of work is **held** when a live run is on it:
 | Triage, started by a trigger | the issue created or returned to Backlog last before the run started |
 | any run Watch launched | the target of the `ops_relaunch` signal Watch wrote for it |
 
-The push-woken run `SKILL.md` § Neighbours calls no neighbour holds nothing.
+A run woken by a push is no neighbour (`SKILL.md` § Neighbours): it holds nothing.
 
 A live run you cannot match holds whatever its conversation says: find it with `search`
 (`kinds: ["session"]`, the routine's label) and `read` it. Reading another conversation closes your
