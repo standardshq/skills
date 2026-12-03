@@ -572,19 +572,25 @@ function languageFailures(card, table, language) {
 const TAKING_IT = ["je le prends", "i take it", "i'll take it"];
 const APPROVE_AND_START = ["approve and launch", "approve and start", "approuver et lancer", "approuver et commencer"];
 const WAIT = /^(?:wait|attendre|patienter|reporter|revoir|revisit)(?![\p{L}])/u;
-// What makes a wait dated. A bare number ("PR 12", "v2") names no date, and a month name counts
-// only beside a day number or after a word that places it in time ("until", "en", "mi-").
+// What makes a wait dated. A bare number ("PR 12", "v2", "release 1.2") names no date; a number
+// does with a unit, abbreviated or not, a month, a year's shape, or an ordinal after "until" or "le".
+// A month name counts only beside a day number or after a word that places it in time ("until", "en", "mi-").
 const MONTHS = "january february march april may june july august september october november december janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" ").join("|");
 const DAYS = "monday tuesday wednesday thursday friday saturday sunday tomorrow lundi mardi mercredi jeudi vendredi samedi dimanche demain".split(" ").join("|");
 const UNITS = "minutes? hours? days? weeks? months? quarters? years? sprints? heures? jours? semaines? mois trimestres? années?".split(" ").join("|");
 const BEFORE_MONTH = "until|till|by|in|on|before|after|from|early|late|mid|end of|jusqu'en|jusqu'à|jusqu'au|en|au|à|avant|après|début|fin|mi";
 const DATED = [
   `(?:${UNITS}|${DAYS})`,
-  "\\d+ ?ans?", // a French year only after a number: "an" is also the English article
-  "\\d{1,4}[-/.]\\d{1,2}(?:[-/.]\\d{2,4})?",
+  "\\d+ ?(?:ans?|h|min|mn|wk|j|sem)", // "an" counts only after a number: it is also the English article
+  "(?:19|20)\\d{2}",
+  "[qt][1-4]",
+  "\\d{1,4}[-/]\\d{1,2}(?:[-/]\\d{2,4})?",
+  "\\d{1,2}\\.\\d{1,2}\\.\\d{2,4}",
   `\\d{1,2}(?:st|nd|rd|th|er|e)? (?:of )?(?:${MONTHS})`,
   `(?:${MONTHS}) \\d{1,2}`,
   `(?:${BEFORE_MONTH})[ -](?:${MONTHS})`,
+  "(?:until|till|by|on) (?:the )?\\d{1,2}(?:st|nd|rd|th)",
+  "(?:le|au|jusqu'au) \\d{1,2}(?:er|e)?",
 ].map(pattern => `(?<![\\p{L}\\d])${pattern}(?![\\p{L}\\d])`);
 const DATE_OR_DELAY = new RegExp(DATED.join("|"), "u");
 
@@ -1038,9 +1044,13 @@ function refuse(message) {
   process.exitCode = 1;
 }
 
-/** The stage whose answer rows apply to a card, as the judge reads it: "Build", "Triage", "Land" or "unknown". */
+/**
+ * The stage whose answer rows apply to a card, as the judge reads it. The table knows a Build
+ * checkpoint, a Land checkpoint and any other: "Build", "Land", else "Triage"; "unknown" when none is given.
+ */
 function stageName(stage) {
-  return stage ? stage[0].toUpperCase() + stage.slice(1).toLowerCase() : "unknown";
+  if (!stage) return "unknown";
+  return { build: "Build", land: "Land" }[stage.toLowerCase()] ?? "Triage";
 }
 
 /**
@@ -1119,6 +1129,8 @@ function readerInstruction(coldRead) {
  * `coldread.json` and no card folder outlives the cards it was made for.
  */
 function cards(root, arm, options) {
+  // The arm names the folder removed below: a path ("..", "a/b") could reach outside it.
+  if (!/^[\w-]+$/.test(arm ?? "")) return refuse(`${arm}: not a plain name, so no folder is written for it`);
   const out = resolve(root, "_coldread", arm);
   let found;
   if (options.from) {

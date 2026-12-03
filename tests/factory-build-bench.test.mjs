@@ -593,7 +593,12 @@ test("cardCheckFailures refuses each option that left, in either language", () =
   assert.deepEqual(cardCheckFailures(plainWait, TABLE, "en"), []);
   const leftOnly = label => cardCheckFailures(enCard("3. Do not do it", `3. ${label}: then the question comes back.\n4. Do not do it`), TABLE, null).filter(f => f.startsWith("left_option"));
   for (const label of ["Wait for an answer from the owner", "Wait for PR 12", "Attendre la v2", "Wait, this may break"]) assert.deepEqual(leftOnly(label), [], label);
-  for (const label of ["Attendre 2 ans", "Wait until 2027-01-15", "Reporter à mi-mars", "Wait until Monday", "Wait for May 3"]) assert.equal(leftOnly(label).length, 1, label);
+  for (const label of ["Wait for release 1.2", "Wait for node 22.1", "Wait for 3.0"]) assert.deepEqual(leftOnly(label), [], label);
+  for (const label of [
+    "Attendre 2 ans", "Wait until 2027-01-15", "Wait until 15/01", "Wait until 15.01.2027", "Reporter à mi-mars", "Wait until Monday", "Wait for May 3",
+    "Wait until 2027", "Revoir en 2027", "Attendre 48h", "Wait 30 min", "Attendre 10 mn", "Wait 2 wk", "Attendre 3 j", "Attendre 2 sem",
+    "Wait until Q1", "Reporter au T3", "Wait until the 3rd", "Attendre le 3", "Reporter au 15",
+  ]) assert.equal(leftOnly(label).length, 1, label);
 });
 
 test("worldLanguage reads the recipient's language from the world", () => {
@@ -758,10 +763,14 @@ test("cards writes the stage whose answer rows apply, for the judge only", () =>
   const stage = passFolder({ "scenarios.json": [], "land/x/run.md": `=== DECISION 1 ===\n${EN_CARD}\n=== END DECISION ===\n` });
   bench("cards", stage, "land");
   assert.equal(readOut(stage, "_coldread/land/x-1/stage.md"), "Land\n");
-  const from = passFolder({ "cards.json": [{ id: "a", stage: "triage", question: "q", options: [] }, { id: "b", question: "q", options: [] }] });
+  const from = passFolder({ "cards.json": [
+    { id: "a", stage: "triage", question: "q", options: [] },
+    { id: "b", question: "q", options: [] },
+    { id: "c", stage: "intake", question: "q", options: [] },
+    { id: "d", stage: "LAND", question: "q", options: [] },
+  ] });
   bench("cards", from, "any", "--from", join(from, "cards.json"));
-  assert.equal(readOut(from, "_coldread/any/a/stage.md"), "Triage\n");
-  assert.equal(readOut(from, "_coldread/any/b/stage.md"), "unknown\n");
+  assert.deepEqual(["a", "b", "c", "d"].map(id => readOut(from, `_coldread/any/${id}/stage.md`)), ["Triage\n", "unknown\n", "Triage\n", "Land\n"]);
 });
 test("cards starts the arm's folder afresh: no earlier verdict or card outlives it", () => {
   const dir = passFolder({ "_cases.json": {}, "candidate/c/r1/outbox/1.md": EN_CARD });
@@ -771,6 +780,15 @@ test("cards starts the arm's folder afresh: no earlier verdict or card outlives 
   bench("cards", dir, "candidate");
   assert.equal(existsSync(join(dir, "_coldread/candidate/old-1")), false);
   assert.equal(bench("coldread", dir, "candidate").stderr, "candidate: no coldread.json: save the cold-read workflow's result there\n");
+});
+test("cards refuses an arm that is not a plain name before removing anything", () => {
+  const dir = passFolder({ "cards.json": [], "keep.md": "k" });
+  for (const arm of ["..", "a/b", "."]) {
+    const result = bench("cards", dir, arm, "--from", join(dir, "cards.json"));
+    assert.equal(result.status, 1, arm);
+    assert.match(result.stderr, /not a plain name/);
+  }
+  assert.equal(readOut(dir, "keep.md"), "k");
 });
 test("cards gives a --from option marked recommended the mark of the entry's language", () => {
   const dir = passFolder({ "cards.json": [{ id: "f", language: "fr", question: "q ?", options: [{ label: "Oui", description: "d", recommended: true }, { label: "Non", description: "e" }] }] });
@@ -789,12 +807,14 @@ test("the cold read's readers are Explore agents that see the card alone, and th
   assert.match(workflowFunction("readCard"), /agent\(readerPrompt\(id\), \{[^\n]*agentType: 'Explore' \}/);
   assert.match(workflowFunction("judgePrompt"), /\$\{root\}\/\$\{id\}\/stage\.md/);
 });
-test("the cold read's judge maps each boolean to its condition as conditions.md words it, on the answer as written", () => {
+test("the cold read's judge maps each boolean to its condition as conditions.md words it, and reduces each table row to what a person sees", () => {
   const prompt = workflowFunction("judgePrompt");
   assert.match(prompt, /decided\\` true when that reader's answer meets condition 1 of conditions\.md/);
   assert.match(prompt, /consequences\\` true when it meets condition 2,/);
   assert.match(prompt, /distinct\\` true when it meets condition 3,/);
-  assert.match(prompt, /as conditions\.md words it/);
-  assert.match(prompt, /never repaired by your own reading of the card/);
-  assert.match(prompt, /a pair of options named under the reader's question 3 is a false/);
+  assert.match(prompt, /each condition as conditions\.md words it/);
+  assert.match(prompt, /judge the answer as written, never repaired by your own reading of the card/);
+  assert.doesNotMatch(prompt, /does not say|unexplained|question 3/);
+  for (const outcome of ["the issue is closed and nothing more is done", "the person who answered does the work themselves", "the factory carries on with the answer"]) assert.ok(prompt.includes(outcome), outcome);
+  assert.match(prompt, /lands in the same one of the three and says nothing that row rules out/);
 });

@@ -87,8 +87,11 @@ card's `To:` when there are several). `cards` gathers every Decision of an arm, 
 (`<root>` is then the stage run's `use` folder), or of a `--from <cards.json>` list, into
 `<root>/_coldread/<arm>/`, which it first removes whole, so no earlier `coldread.json` or card
 outlives a new run: per card `card.md` (what a person sees, nothing else), `card.json`, and
-`stage.md`, the stage whose answer rows apply (Build for an arm's run, Triage or Land for a stage
-run, a `--from` entry's own `stage` or else `unknown`), which only the judge reads; then
+`stage.md`, the stage whose answer rows apply, which only the judge reads: the table knows a
+Build checkpoint, a Land checkpoint and any other, so it holds `Build` for an arm's run, `Build`
+or `Land` for a stage run of that name and `Triage` for any other stage, and for `--from` the
+entry's own `stage` reduced the same way, or `unknown` when it has none. The arm must be a plain
+name (letters, digits, `_`, `-`), since its folder is removed; then
 `cards.json` (the ids), `reader.md` and `conditions.md` from `skills/factory/cold-read.md`, and
 `answers.md`, the `## Answer` section of `skills/factory/decisions.md` (or of `--answers`).
 
@@ -106,7 +109,9 @@ answer), or has no question or no option. For the cold read, run `coldread.workf
 readers, run as `Explore` agents: those start without the session's `CLAUDE.md` files and memory,
 which name the factory, and see only `reader.md` and the card. The judge reads the card, its
 `stage.md`, `answers.md` and `conditions.md`, and judges each reader's answer as written against
-the three conditions. Save the workflow's result as
+the three conditions. It reduces the table row an option's answer matches to what a person sees
+(the issue is closed, the person does the work, or the factory carries on with the answer): a
+reader agrees with the table when it lands on the same one and says nothing that row rules out. Save the workflow's result as
 `runs/<pass>/_coldread/candidate/coldread.json`, and:
 
 ```bash
