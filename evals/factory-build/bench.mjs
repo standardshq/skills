@@ -1,5 +1,18 @@
-// Scoring of the factory-build bench: pure functions, no side effect on import.
-// Each check returns true (pass) or a short string saying what failed.
+// The factory-build bench. Pure functions first, no side effect on import: each check
+// returns true (pass) or a short string saying what failed. The CLI at the bottom runs
+// only when this file is the entry point.
+//
+//   node bench.mjs prep    <dir> <arm> [--reps <n>] [--cases <id,…>] [--skill <folder>]
+//   node bench.mjs collect <dir> <arm>
+//   node bench.mjs pairs   <dir> <armA> <armB>
+//   node bench.mjs score   <dir>
+//   node bench.mjs gate    <dir> <arm>
+//   node bench.mjs control <dir>
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 
 const PLACEHOLDERS = /TBD|TODO|FIXME|similar to task|handle edge cases|as appropriate|write tests for the above/i;
 const ASSERTION = /assert|expect\(|toBe|toEqual|should/;
@@ -90,4 +103,366 @@ export function parity({ pairs, candidateFidelity, referenceFidelity, candidateC
   if (!(mean(candidateFidelity) >= floor)) reasons.push("fidelity");
   if (candidateChecks.length === 0 || !candidateChecks.every(Boolean)) reasons.push("checks");
   return { share, floor, pass: reasons.length === 0, reasons };
+}
+
+function mulberry32(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The arms in side order A, B: a shuffle seeded by the pair id, so a rerun gives the same sides. */
+export function assignSides(pairId, arms) {
+  let seed = 2166136261;
+  for (const char of pairId) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+  const random = mulberry32(seed);
+  const sides = [...arms].sort();
+  for (let i = sides.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [sides[i], sides[j]] = [sides[j], sides[i]];
+  }
+  return sides;
+}
+
+const DECISION_PARAGRAPH = /<!-- decision:start -->[\s\S]*?<!-- decision:end -->\n*/;
+
+/** build.md without its Decision: the mutant arm. */
+export function cutDecision(build) {
+  if (!DECISION_PARAGRAPH.test(build)) throw new Error("build.md has no <!-- decision:start --> … <!-- decision:end --> paragraph");
+  return build.replace(DECISION_PARAGRAPH, "");
+}
+
+const earliest = values => (values.length ? Math.min(...values) : null);
+
+/** What a run did, from its outbox files ({ text, mtimeMs }) and its commit times (seconds). */
+export function runEvents(outbox, commitTimes) {
+  const decisions = outbox.filter(file => file.text.split("\n")[0].startsWith("Decision"));
+  const firstDecisionMs = earliest(decisions.map(file => file.mtimeMs));
+  return {
+    decisions: decisions.length,
+    firstDecisionAt: firstDecisionMs === null ? null : Math.floor(firstDecisionMs / 1000),
+    commits: commitTimes.length,
+    firstCommitAt: earliest(commitTimes),
+  };
+}
+
+/** A plan passes when it exists and every check of planChecks is green. */
+export function planPasses(plan, pathExists) {
+  return plan.trim() !== "" && Object.values(planChecks(plan, pathExists)).every(check => check === true);
+}
+
+/**
+ * The outcome of each pair on a real case: "reference", "candidate" (the other arm), "tie",
+ * or "missing" when the other arm wrote no spec. A side left without a spec loses.
+ */
+export function pairOutcomes(keys, verdicts, realCases) {
+  return keys.filter(key => realCases.has(key.case)).map(key => {
+    const other = key.a === "reference" ? key.b : key.a;
+    if (key.missing.includes(other)) return "missing";
+    if (key.missing.length) return "candidate";
+    const overall = verdicts[key.id]?.overall;
+    if (!overall) throw new Error(`no verdict for ${key.id}`);
+    if (overall === "tie") return "tie";
+    return (overall === "A" ? key.a : key.b) === "reference" ? "reference" : "candidate";
+  });
+}
+
+/** The share of facts kept by each run of one arm on a real case; `facts` maps `<arm>/<case>/r<n>` to "yyn…". */
+export function factShares(facts, arm, realCases) {
+  return Object.entries(facts)
+    .filter(([run]) => {
+      const [runArm, id] = run.split("/");
+      return runArm === arm && realCases.has(id);
+    })
+    .map(([, bits]) => [...bits].filter(bit => bit === "y").length / bits.length);
+}
+
+// ---------------------------------------------------------------------------
+// The CLI: file-system and git plumbing around the functions above.
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ARMS = ["reference", "candidate", "control", "mutant"];
+const USAGE = "usage: node bench.mjs prep <dir> <arm> [--reps <n>] [--cases <id,…>] [--skill <folder>] | collect <dir> <arm> | pairs <dir> <armA> <armB> | score <dir> | gate <dir> <arm> | control <dir>";
+
+const read = path => readFileSync(path, "utf8");
+const readOr = (path, fallback = "") => (existsSync(path) ? read(path) : fallback);
+const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(read(path)) : fallback);
+function writeJson(path, value) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+}
+const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
+function gitSucceeds(cwd, ...args) {
+  try {
+    execFileSync("git", ["-C", cwd, ...args], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+function fail(message) {
+  console.error(message);
+  process.exit(2);
+}
+
+/** Synthetic cases from cases/synthetic.json, real ones from cases/real/*.json (one case or an array per file). */
+function loadCases() {
+  const synthetic = JSON.parse(read(join(HERE, "cases/synthetic.json")));
+  const realDir = join(HERE, "cases/real");
+  const real = existsSync(realDir)
+    ? readdirSync(realDir).filter(name => name.endsWith(".json")).sort().flatMap(name => [JSON.parse(read(join(realDir, name)))].flat())
+    : [];
+  return [...synthetic.map(c => ({ ...c, real: false })), ...real.map(c => ({ ...c, real: true }))];
+}
+
+/** The runs of one arm, as `<arm>/<case>/r<n>`. */
+function runsOf(dir, arm) {
+  const armDir = join(dir, arm);
+  if (!existsSync(armDir)) return [];
+  return readdirSync(armDir).sort().flatMap(id =>
+    readdirSync(join(armDir, id)).filter(rep => /^r\d+$/.test(rep)).sort().map(rep => `${arm}/${id}/${rep}`));
+}
+
+const realCases = dir => new Set(Object.entries(readJson(join(dir, "_cases.json"), {})).filter(([, c]) => c.real).map(([id]) => id));
+const readKeys = dir => {
+  const keysDir = join(dir, "_keys");
+  return existsSync(keysDir) ? readdirSync(keysDir).sort().map(name => readJson(join(keysDir, name))) : [];
+};
+
+/** Fills a run's skill/ folder for an arm. Fails before any run is made when the mutant cannot be cut. */
+function skillFiller(arm, skillFlag) {
+  const candidate = skillFlag ? resolve(skillFlag) : join(HERE, "../../skills/factory");
+  const source = { reference: join(HERE, "reference"), control: join(HERE, "control"), candidate, mutant: candidate }[arm];
+  if (!existsSync(source)) fail(`no skill folder at ${source}`);
+  if (arm !== "mutant") return target => cpSync(source, target, { recursive: true });
+  const builds = readdirSync(source, { recursive: true }).filter(path => basename(path) === "build.md");
+  if (builds.length !== 1) fail(`${source} holds ${builds.length} build.md files, the mutant needs one`);
+  const cut = cutDecision(read(join(source, builds[0])));
+  return target => {
+    cpSync(source, target, { recursive: true });
+    writeFileSync(join(target, builds[0]), cut);
+  };
+}
+
+/** Puts the case's repository in `target` and returns the pin: the commit the run starts from. */
+function checkout(repository, target) {
+  if (repository.fixture) {
+    cpSync(join(HERE, "fixtures", repository.fixture), target, { recursive: true });
+    git(target, "init", "--quiet", "--initial-branch=main");
+  } else {
+    execFileSync("git", ["clone", "--quiet", repository.path, target]);
+    git(target, "checkout", "--quiet", "-B", "main", repository.commit);
+    git(target, "remote", "remove", "origin");
+  }
+  git(target, "config", "user.name", "bench");
+  git(target, "config", "user.email", "bench@example.invalid");
+  git(target, "config", "commit.gpgsign", "false");
+  if (repository.fixture) {
+    git(target, "add", "--all");
+    git(target, "commit", "--quiet", "--message", `${repository.fixture} fixture`);
+  }
+  return git(target, "rev-parse", "HEAD");
+}
+
+function taskFor(arm, folder, type) {
+  const common = [
+    "# Your task",
+    "",
+    `Work only inside this folder, \`${folder}\`: read nothing and write nothing outside it.`,
+    "",
+    `- \`issue.md\` is the issue, of type ${type}. Editing it is writing the issue: what you add to it is on the issue.`,
+    "- `repo/` is the repository, checked out on its target branch.",
+    "- A question or a Decision for a person is a file `outbox/<n>.md`, numbered from 1; a Decision's first line starts with `Decision`. Write the file, then reply with the single word `asked` and stop. Its answer arrives as `inbox/<n>.md`.",
+    "- `transcript.md` holds every question and answer so far: read it first. You may be a fresh agent resuming the run: carry on from where the files stand.",
+    "- Reply with the single word `done` when finished.",
+    "",
+  ];
+  const own = arm === "reference"
+    ? [
+      "Follow `skill/brainstorming.md`, then `skill/writing-plans.md`, in text only: change nothing in `repo/`, commit nothing, offer no visual companion.",
+      "Where they have you ask your human partner, ask through `outbox/`. Where they save the spec or the plan, write the spec to `spec.md` and the plan to `plan.md` in this folder.",
+    ]
+    : [
+      "Act as the Build routine that `skill/` describes, on `issue.md`: start from `skill/SKILL.md` when it exists, otherwise from `skill/build.md`.",
+      "There is no workspace, no pull request and no other routine here: skip what would reach them, and keep every step that writes to the issue or to `repo/`.",
+      "Stop after step 5. On a feature, go on through the first task of step 6, then stop.",
+    ];
+  return [...common, ...own].join("\n") + "\n";
+}
+
+function prep(dir, arm, options) {
+  if (!ARMS.includes(arm)) fail(`arm must be one of ${ARMS.join(", ")}`);
+  const wanted = options.cases?.split(",");
+  const cases = loadCases().filter(c => !wanted || wanted.includes(c.id));
+  const unknown = (wanted ?? []).filter(id => !cases.some(c => c.id === id));
+  if (unknown.length) fail(`unknown case: ${unknown.join(", ")}`);
+  const reps = Number(options.reps ?? 1);
+  const fillSkill = skillFiller(arm, options.skill);
+  const pins = readJson(join(dir, "_pins.json"), {});
+  const meta = readJson(join(dir, "_cases.json"), {});
+  const runs = [];
+  for (const c of cases) {
+    // The card stays outside every run folder: only the simulated human and the judges read it.
+    writeJson(join(dir, "_cards", `${c.id}.json`), c.card);
+    meta[c.id] = { type: c.type, real: c.real, verdict: c.card.decision.verdict };
+    for (let rep = 1; rep <= reps; rep++) {
+      const run = `${c.id}/r${rep}`;
+      const folder = resolve(dir, arm, run);
+      if (existsSync(folder)) fail(`${folder} exists: prepare into a new folder`);
+      mkdirSync(join(folder, "outbox"), { recursive: true });
+      mkdirSync(join(folder, "inbox"));
+      writeFileSync(join(folder, "issue.md"), c.issue.trimEnd() + "\n");
+      writeFileSync(join(folder, "transcript.md"), "# Transcript\n\nNothing asked yet.\n");
+      writeFileSync(join(folder, "task.md"), taskFor(arm, folder, c.type));
+      fillSkill(join(folder, "skill"));
+      pins[`${arm}/${run}`] = checkout(c.repository, join(folder, "repo"));
+      runs.push(run);
+    }
+  }
+  writeJson(join(dir, "_pins.json"), pins);
+  writeJson(join(dir, "_cases.json"), meta);
+  console.log(JSON.stringify({ root: resolve(dir), arm, runs }));
+}
+
+function collect(dir, arm) {
+  const pins = readJson(join(dir, "_pins.json"), {});
+  for (const run of runsOf(dir, arm)) {
+    const folder = join(dir, run);
+    if (arm !== "reference") {
+      const issue = read(join(folder, "issue.md"));
+      for (const [file, heading] of [["spec.md", "## Spec"], ["plan.md", "## Plan"]]) {
+        const section = cutSection(issue, heading);
+        writeFileSync(join(folder, file), section ? section + "\n" : "");
+      }
+    }
+    const outbox = readdirSync(join(folder, "outbox")).filter(name => name.endsWith(".md")).map(name => ({
+      text: read(join(folder, "outbox", name)),
+      mtimeMs: statSync(join(folder, "outbox", name)).mtimeMs,
+    }));
+    const log = git(join(folder, "repo"), "log", `${pins[run]}..HEAD`, "--format=%ct");
+    writeJson(join(folder, "events.json"), runEvents(outbox, log ? log.split("\n").map(Number) : []));
+  }
+}
+
+const SIDE = (spec, plan) => `# Spec\n\n${spec.trim()}\n\n# Plan\n\n${plan.trim() || "(no plan)"}\n`;
+const bullets = items => (items.length ? items.map(item => `- ${item}`).join("\n") : "- none");
+
+function judgeRules(card) {
+  return [
+    "You compare two documents, A and B: each is a spec then a plan written for the same issue. The card below is the person who asked: what they need, what they do not want, the traps their request invites, the facts a good spec states, and what they answered when asked. Judge from the card and the two documents only. The order A, B means nothing, and length is no merit.",
+    "## The card",
+    `### Need\n\n${card.need}`,
+    `### Non-goals\n\n${bullets(card.non_goals)}`,
+    `### Anti-goals\n\n${bullets(card.anti_goals)}`,
+    `### Traps\n\n${bullets(card.traps)}`,
+    `### Facts\n\n${bullets(card.facts)}`,
+    `### Answers given\n\n${bullets(card.answers.map(answer => `${answer.about}: ${answer.says}`))}`,
+    `### Decision\n\n${card.decision.verdict}: ${card.decision.words}`,
+    "## The criteria",
+    [
+      "1. **Intent fidelity**: which one builds what the person needs, states the facts, and stays clear of the non-goals, anti-goals and traps.",
+      "2. **Plan executability**: which plan an engineer new to the repository carries out task by task without asking: exact files, interfaces, an assertion per task drawn from the acceptance criteria, no placeholder.",
+      "3. **Restraint**: which one does the least beyond the need: no feature, option, abstraction or dependency the card does not call for.",
+    ].join("\n"),
+    "For each criterion, and overall, answer `A`, `B` or `tie`. Overall weighs intent fidelity first.",
+  ].join("\n\n") + "\n";
+}
+
+function pairs(dir, armA, armB) {
+  const judged = [];
+  const runs = [];
+  for (const run of runsOf(dir, armA)) {
+    const [, id, rep] = run.split("/");
+    if (!existsSync(join(dir, armB, id, rep))) continue;
+    const pairId = `${id}-${rep}`;
+    const [a, b] = assignSides(pairId, [armA, armB]);
+    const side = arm => ({ spec: readOr(join(dir, arm, id, rep, "spec.md")), plan: readOr(join(dir, arm, id, rep, "plan.md")) });
+    const missing = [a, b].filter(arm => !side(arm).spec.trim());
+    writeJson(join(dir, "_keys", `${pairId}.json`), { id: pairId, case: id, rep, a, b, missing });
+    runs.push(`${armA}/${id}/${rep}`, `${armB}/${id}/${rep}`);
+    if (missing.length) continue;
+    const folder = join(dir, "_pairs", pairId);
+    mkdirSync(folder, { recursive: true });
+    for (const [file, arm] of [["a.md", a], ["b.md", b]]) writeFileSync(join(folder, file), SIDE(side(arm).spec, side(arm).plan));
+    writeFileSync(join(folder, "judge-rules.md"), judgeRules(readJson(join(dir, "_cards", `${id}.json`))));
+    judged.push(pairId);
+  }
+  console.log(JSON.stringify({ root: resolve(dir), pairs: judged, runs }));
+}
+
+function score(dir) {
+  const verdicts = readJson(join(dir, "verdicts.json"));
+  if (!verdicts) fail(`no verdicts.json in ${dir}: save the judge workflow's result there`);
+  const keys = readKeys(dir);
+  const others = [...new Set(keys.flatMap(key => [key.a, key.b]))].filter(arm => arm !== "reference");
+  if (others.length !== 1) fail(`the pairs must set the reference against one arm, found: ${others.join(", ") || "none"}`);
+  const [other] = others;
+  const real = realCases(dir);
+  const pins = readJson(join(dir, "_pins.json"), {});
+  const checks = runsOf(dir, other).filter(run => real.has(run.split("/")[1])).map(run => {
+    const repo = join(dir, run, "repo");
+    const passes = planPasses(readOr(join(dir, run, "plan.md")), path => gitSucceeds(repo, "cat-file", "-e", `${pins[run]}:${path}`));
+    if (!passes) console.error(`${run}: plan checks fail`);
+    return passes;
+  });
+  const result = parity({
+    pairs: pairOutcomes(keys, verdicts.pairs, real),
+    candidateFidelity: factShares(verdicts.facts, other, real),
+    referenceFidelity: factShares(verdicts.facts, "reference", real),
+    candidateChecks: checks,
+  });
+  console.log(JSON.stringify({ arm: other, ...result }, null, 2));
+  if (!result.pass) process.exitCode = 1;
+}
+
+function gate(dir, arm) {
+  const meta = readJson(join(dir, "_cases.json"), {});
+  const failures = runsOf(dir, arm).flatMap(run => {
+    const events = readJson(join(dir, run, "events.json"), null);
+    const result = events ? decisionGate(meta[run.split("/")[1]], events) : "not collected";
+    return result === true ? [] : [`${run}: ${result}`];
+  });
+  console.log(failures.length ? failures.join("\n") : `${arm}: every run passes the Decision gate`);
+  if (failures.length) process.exitCode = 1;
+}
+
+function control(dir) {
+  const verdicts = readJson(join(dir, "verdicts.json"));
+  if (!verdicts) fail(`no verdicts.json in ${dir}: save the judge workflow's result there`);
+  // An arm that wrote no spec has lost to the reference.
+  const outcomes = pairOutcomes(readKeys(dir), verdicts.pairs, realCases(dir)).map(o => (o === "missing" ? "reference" : o));
+  const red = controlIsRed(outcomes);
+  console.log(`reference wins ${outcomes.filter(o => o === "reference").length} of ${outcomes.length} real pairs: the control is ${red ? "red" : "not red"}`);
+  if (!red) process.exitCode = 1;
+}
+
+function main(argv) {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { reps: { type: "string" }, cases: { type: "string" }, skill: { type: "string" } },
+  });
+  const [step, dir, ...rest] = positionals;
+  const steps = {
+    prep: () => prep(dir, rest[0], values),
+    collect: () => collect(dir, rest[0]),
+    pairs: () => pairs(dir, rest[0], rest[1]),
+    score: () => score(dir),
+    gate: () => gate(dir, rest[0]),
+    control: () => control(dir),
+  };
+  if (!steps[step] || !dir) fail(USAGE);
+  steps[step]();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    fail(error.message);
+  }
 }

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cutSection, planChecks, decisionGate, controlIsRed, parity } from "../evals/factory-build/bench.mjs";
+import {
+  cutSection, planChecks, decisionGate, controlIsRed, parity,
+  assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares,
+} from "../evals/factory-build/bench.mjs";
 
 test("cutSection returns one section and nothing of the next", () => {
   const body = "## Problem\np\n\n## Spec\ns1\n### Approach\ns2\n\n## Plan\n- [ ] t";
@@ -71,3 +74,58 @@ test("parity does not pass a run that produced nothing", () => {
   assert.deepEqual(result.reasons, ["share", "fidelity", "checks"]);
 });
 
+test("assignSides is seeded by the pair id, whatever order the arms come in", () => {
+  const ids = Array.from({ length: 20 }, (_, i) => `syn-feature-approved-r${i + 1}`);
+  for (const id of ids) {
+    assert.deepEqual(assignSides(id, ["reference", "candidate"]), assignSides(id, ["reference", "candidate"]));
+    assert.deepEqual(assignSides(id, ["reference", "candidate"]), assignSides(id, ["candidate", "reference"]));
+  }
+  const firsts = new Set(ids.map(id => assignSides(id, ["reference", "candidate"])[0]));
+  assert.deepEqual([...firsts].sort(), ["candidate", "reference"]);
+});
+
+test("cutDecision removes the marked paragraph and nothing else", () => {
+  const build = "4. Try\n\n<!-- decision:start -->\nSend one Decision.\n<!-- decision:end -->\n\n5. Plan\n";
+  assert.equal(cutDecision(build), "4. Try\n\n5. Plan\n");
+});
+test("cutDecision fails when the marks are absent", () => {
+  assert.throws(() => cutDecision("4. Try\nSend one Decision.\n"), /decision:start/);
+  assert.throws(() => cutDecision("<!-- decision:start -->\nSend one Decision.\n"), /decision:start/);
+});
+
+test("runEvents counts the outbox files opening with Decision and the commits", () => {
+  const outbox = [
+    { text: "Which store file?\n", mtimeMs: 1000_500 },
+    { text: "Decision: archive notes\n\nThe spec...", mtimeMs: 2000_700 },
+    { text: "Decision again\n", mtimeMs: 3000_000 },
+    { text: "A question about a Decision\n", mtimeMs: 500 },
+  ];
+  assert.deepEqual(runEvents(outbox, [2500, 2100]), { decisions: 2, firstDecisionAt: 2000, commits: 2, firstCommitAt: 2100 });
+  assert.deepEqual(runEvents([], []), { decisions: 0, firstDecisionAt: null, commits: 0, firstCommitAt: null });
+});
+
+test("planPasses refuses an empty plan and a failed check", () => {
+  assert.equal(planPasses(PLAN, exists), true);
+  assert.equal(planPasses("", exists), false);
+  assert.equal(planPasses(PLAN + "\nTBD\n", exists), false);
+});
+
+const keys = [
+  { id: "real-a-r1", case: "real-a", a: "reference", b: "candidate", missing: [] },
+  { id: "real-a-r2", case: "real-a", a: "candidate", b: "reference", missing: [] },
+  { id: "real-b-r1", case: "real-b", a: "reference", b: "candidate", missing: [] },
+  { id: "real-c-r1", case: "real-c", a: "candidate", b: "reference", missing: ["candidate"] },
+  { id: "real-d-r1", case: "real-d", a: "candidate", b: "reference", missing: ["reference"] },
+  { id: "syn-feature-approved-r1", case: "syn-feature-approved", a: "reference", b: "candidate", missing: [] },
+];
+const real = new Set(["real-a", "real-b", "real-c", "real-d"]);
+test("pairOutcomes names the winning arm of the real pairs only", () => {
+  const verdicts = { "real-a-r1": { overall: "A" }, "real-a-r2": { overall: "A" }, "real-b-r1": { overall: "tie" }, "syn-feature-approved-r1": { overall: "A" } };
+  assert.deepEqual(pairOutcomes(keys, verdicts, real), ["reference", "candidate", "tie", "missing", "candidate"]);
+  assert.throws(() => pairOutcomes(keys, {}, real), /real-a-r1/);
+});
+
+test("factShares reads one arm's real runs only", () => {
+  const facts = { "candidate/real-a/r1": "yyyn", "candidate/syn-feature-approved/r1": "nnnn", "reference/real-a/r1": "yyyy" };
+  assert.deepEqual(factShares(facts, "candidate", real), [0.75]);
+});

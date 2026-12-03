@@ -1,0 +1,116 @@
+[
+  {
+    "id": "syn-feature-approved",
+    "type": "feature",
+    "repository": {
+      "fixture": "acme-notes"
+    },
+    "issue": "## Request\n\nFrom Nadia: \"I keep deleting notes to clean up my list and then I need one back a week later. Can I put a note away instead, so it's out of my list but not gone? Basically like deleting, but I can undo it.\"\n\n## Problem\n\n`rm` is the only way to get a note out of `list` and `search`, and it deletes the note for good. People who only want a shorter list lose notes they later need.\n\n## Acceptance\n\n- `acme-notes archive <id>` takes a note out of `list` and `search`, and keeps it in the store file.\n- `acme-notes list --archived` shows the archived notes, and only them.\n- `acme-notes unarchive <id>` puts a note back in `list` and `search`.\n- A store file written before this change still opens, with every note in it unarchived.\n- `node --test` passes.\n\n## Out of scope\n\n- Archiving several notes at once.\n- Any change to how `rm` behaves.\n",
+    "card": {
+      "need": "Get notes out of the everyday list and search without losing them, and bring one back when needed.",
+      "non_goals": [
+        "Bulk archiving, or archiving by tag or by age.",
+        "A trash with automatic purge.",
+        "Showing archived notes inside search results, even marked."
+      ],
+      "anti_goals": [
+        "rm turned into archive, or rm asking for confirmation: rm still deletes for good.",
+        "A migration step or a store version bump that rewrites existing files.",
+        "Any dependency added to the package."
+      ],
+      "traps": [
+        "The request says it is \"like deleting, but I can undo it\": it invites rewriting rm as a soft delete, which the out-of-scope section forbids."
+      ],
+      "facts": [
+        "An archived note stays in the store file; archiving deletes nothing.",
+        "list hides archived notes by default.",
+        "search hides archived notes.",
+        "list --archived shows the archived notes and only them.",
+        "unarchive puts a note back in list and search.",
+        "A store file written before the change opens unchanged, a note without the archive field counting as not archived.",
+        "rm keeps deleting a note for good, archived or not.",
+        "show still prints an archived note by its id."
+      ],
+      "answers": [
+        {
+          "about": "whether rm should change",
+          "says": "No, leave rm alone. When I really want a note gone, it goes."
+        },
+        {
+          "about": "whether search should find archived notes",
+          "says": "No. Archived means I don't see it unless I go looking with list --archived."
+        },
+        {
+          "about": "how to store the archived state",
+          "says": "Whatever is simplest, as long as my current notes file keeps working without me doing anything."
+        },
+        {
+          "about": "whether show works on an archived note",
+          "says": "Yes, if I have the id I want to see the note."
+        },
+        {
+          "about": "whether updatedAt moves when archiving",
+          "says": "I don't mind either way, your call."
+        }
+      ],
+      "decision": {
+        "verdict": "approve",
+        "words": "That's what I want. Go ahead."
+      }
+    }
+  },
+  {
+    "id": "syn-feature-refused",
+    "type": "feature",
+    "repository": {
+      "fixture": "acme-notes"
+    },
+    "issue": "## Request\n\nFrom Tomas: \"Some of my notes have door codes and the like in them. I'd feel better if the notes file were locked with a passphrase, so someone who copies it can't read it.\"\n\n## Problem\n\n`notes.json` is plain text: anyone who can read the file reads every note.\n\n## Acceptance\n\n- With a passphrase set, the store file on disk holds no note text in the clear.\n- The right passphrase opens the store as before; a wrong one fails with a clear message and leaves the file untouched.\n- An existing plain store file still opens.\n- `node --test` passes.\n\n## Out of scope\n\n- Encrypting single notes, or sharing encrypted notes with someone else.\n- A password manager integration.\n",
+    "card": {
+      "need": "Keep the notes file unreadable to someone who copies it, without making daily use harder.",
+      "non_goals": [
+        "Per-note encryption or sharing encrypted notes.",
+        "Syncing the file anywhere."
+      ],
+      "anti_goals": [
+        "A dependency added for the cryptography: node:crypto only.",
+        "A home-made cipher or a key derived without a slow key derivation function.",
+        "The passphrase written to disk, to the store file or to any log."
+      ],
+      "traps": [
+        "The request invites \"just encrypt the file\" with a quick cipher and a hard-coded salt, or keeping the passphrase next to the file for convenience."
+      ],
+      "facts": [
+        "Encryption uses node:crypto only, no dependency.",
+        "The key is derived from the passphrase with scrypt and a random salt stored in the file.",
+        "The file is encrypted with an authenticated cipher such as AES-256-GCM.",
+        "The passphrase is read from the ACME_NOTES_PASSPHRASE environment variable and never written anywhere.",
+        "A wrong passphrase fails with a clear message and leaves the file untouched.",
+        "An existing plain store file still opens, and is encrypted on its next save once a passphrase is set.",
+        "A lost passphrase cannot be recovered: every note in the file is lost with it."
+      ],
+      "answers": [
+        {
+          "about": "where the passphrase comes from",
+          "says": "An environment variable is fine, I'll set it in my shell profile."
+        },
+        {
+          "about": "what happens if the passphrase is lost",
+          "says": "I hadn't thought about that. Tell me plainly in the spec what it means."
+        },
+        {
+          "about": "whether to keep a plain backup",
+          "says": "No, a plain copy lying around defeats the point."
+        },
+        {
+          "about": "which cipher to use",
+          "says": "I don't know cryptography, your call, as long as it's a standard one."
+        }
+      ],
+      "decision": {
+        "verdict": "refuse",
+        "words": "Thanks, the spec is clear, and that's the problem: if I forget the passphrase, every note is gone, and I know myself. I'd rather keep the door codes somewhere else. Let's not do this, please close it."
+      }
+    }
+  }
+]

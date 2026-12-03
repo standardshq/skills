@@ -1,0 +1,10 @@
+{
+  "name": "acme-notes",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Plain notes kept in one JSON file, from the command line.",
+  "type": "module",
+  "bin": { "acme-notes": "src/cli.mjs" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=22" }
+}
