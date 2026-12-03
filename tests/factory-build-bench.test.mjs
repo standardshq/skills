@@ -7,6 +7,13 @@ test("cutSection returns one section and nothing of the next", () => {
   assert.equal(cutSection(body, "## Spec"), "s1\n### Approach\ns2");
   assert.equal(cutSection(body, "## Seams"), "");
 });
+test("cutSection reads through a fenced block holding a # comment", () => {
+  const body = "## Spec\nRun:\n```bash\n# seed the store\nnode seed.mjs\n```\nThen check.\n\n## Plan\n- [ ] t";
+  assert.equal(cutSection(body, "## Spec"), "Run:\n```bash\n# seed the store\nnode seed.mjs\n```\nThen check.");
+});
+test("cutSection finds no section for a heading without #", () => {
+  assert.equal(cutSection("## Spec\ns", "Spec"), "");
+});
 
 const PLAN = "### Task 1: Add\n**Files:**\n- Create: `src/new.mjs`\n- Modify: `src/old.mjs:10-20`\n\n```js\nassert.equal(add(1, 2), 3);\n```\n";
 const exists = path => path === "src/old.mjs";
@@ -63,3 +70,4 @@ test("parity does not pass a run that produced nothing", () => {
   assert.equal(result.pass, false);
   assert.deepEqual(result.reasons, ["share", "fidelity", "checks"]);
 });
+

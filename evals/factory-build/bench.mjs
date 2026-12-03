@@ -6,18 +6,30 @@ const ASSERTION = /assert|expect\(|toBe|toEqual|should/;
 const FENCED_BLOCK = /```[^\n]*\n([\s\S]*?)```/g;
 const PATH_LINE = /^- (Create|Modify|Test): `?([^`\s]+?)`?(?::\d+(?:-\d+)?)?`?\s*$/gm;
 
-/** The text under `heading`, up to the next heading of the same or a higher level. */
+/**
+ * The text under `heading`, up to the next heading of the same or a higher level.
+ * Lines inside a fenced block are never headings. A string that is not a heading names no section.
+ */
 export function cutSection(markdown, heading) {
-  const level = heading.match(/^#+/)[0].length;
+  const level = heading.trim().match(/^(#+)\s/)?.[1].length;
+  if (!level) return "";
   const lines = markdown.split("\n");
-  const start = lines.findIndex(line => line.trim() === heading);
-  if (start === -1) return "";
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex(line => {
+  let fence = null, start = -1, end = lines.length;
+  for (const [i, line] of lines.entries()) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (fence) {
+      if (marker?.[0] === fence[0] && marker.length >= fence.length) fence = null;
+      continue;
+    }
+    if (marker) { fence = marker; continue; }
+    if (start === -1) {
+      if (line.trim() === heading.trim()) start = i;
+      continue;
+    }
     const mark = line.match(/^(#+)\s/);
-    return mark && mark[1].length <= level;
-  });
-  return (end === -1 ? rest : rest.slice(0, end)).join("\n").trim();
+    if (mark && mark[1].length <= level) { end = i; break; }
+  }
+  return start === -1 ? "" : lines.slice(start + 1, end).join("\n").trim();
 }
 
 function splitTasks(plan) {
