@@ -13,10 +13,11 @@
 //   node agents.mjs use-score <dir> <variant>...                   share of expected outcomes met, from <dir>/verdicts.json
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { JUDGE_SYSTEM, judgeRules, loadCases, parseJudge, score, systemFor, userMessage } from './prompts.mjs';
+import { JUDGE_SYSTEM, houseParity, judgeRules, loadCases, parseJudge, repetitionMeans, score, systemFor, userMessage } from './prompts.mjs';
 
 const [step, dir, ...rest] = process.argv.slice(2);
 const read = path => readFileSync(path, 'utf8');
+const fileBlock = (name, content) => `=== FILE: ${name} ===\n${content.endsWith('\n') ? content : `${content}\n`}`;
 const rulesFile = facts => `${JUDGE_SYSTEM}\n\n---\n\n${judgeRules(facts)}\n`;
 
 function writeCase(id, files) {
@@ -34,13 +35,15 @@ if (step === 'prep') {
     });
   }
 } else if (step === 'proof') {
-  for (const path of rest) {
+  for (const target of rest) {
+    // `a.md+b.md` is one skill of two files: a.md is its SKILL.md, b.md sits beside it.
+    const [path, sibling] = target.split('+');
     // skills/<name>/SKILL.md is named by its folder, any other file by its own name.
-    const id = basename(path) === 'SKILL.md' ? basename(dirname(path)) : basename(path, '.md');
+    const id = sibling ? `${basename(dirname(path))}-${basename(sibling, '.md')}` : basename(path) === 'SKILL.md' ? basename(dirname(path)) : basename(path, '.md');
     writeCase(id, {
-      'answer.md': `=== FILE: SKILL.md ===\n${read(path)}`,
+      'answer.md': fileBlock('SKILL.md', read(path)) + (sibling ? fileBlock(basename(sibling), read(sibling)) : ''),
       'judge-rules.md': rulesFile([]),
-      'case.json': JSON.stringify({ id, kept_facts: [], client_tokens: [], tags: [basename(path) === 'SKILL.md' ? 'catalog' : 'raw'] }),
+      'case.json': JSON.stringify({ id, kept_facts: [], client_tokens: [], tags: [sibling || basename(path) === 'SKILL.md' ? 'catalog' : 'raw'] }),
     });
   }
 } else if (step === 'score') {
@@ -50,11 +53,21 @@ if (step === 'prep') {
     if (!existsSync(meta)) continue;
     if (!existsSync(answer) || !existsSync(verdict)) { console.error(`missing files for ${id}`); continue; }
     const c = JSON.parse(read(meta));
-    rows.push({ prompt_id: id, rep: 0, tags: c.tags, ...score(c, read(answer), parseJudge(read(verdict))) });
+    rows.push({ prompt_id: id, rep: Number(rest[0] ?? 0), tags: c.tags, ...score(c, read(answer), parseJudge(read(verdict))) });
   }
   writeFileSync(join(dir, 'results.jsonl'), rows.map(row => JSON.stringify(row)).join('\n') + '\n');
   const cell = value => (value === null ? ' -  ' : value.toFixed(2));
   for (const row of rows) console.log(row.prompt_id.padEnd(40), (row.tags ?? []).join(',').padEnd(10), cell(row.grade.score), cell(row.grade.mechanical), cell(row.grade.style), cell(row.grade.fidelity));
+} else if (step === 'compare') {
+  const [replacedRoot] = rest;
+  const means = root => repetitionMeans(Object.fromEntries(readdirSync(root).filter(name => /^r\d+$/.test(name)).sort().map(name => [
+    `${root}/${name}`,
+    read(join(root, name, 'results.jsonl')).split('\n').filter(Boolean).map(line => JSON.parse(line)),
+  ])));
+  let result;
+  try { result = houseParity(means(dir), means(replacedRoot)); } catch (error) { console.error(`compare: ${error.message}`); process.exit(1); }
+  console.log(`candidate ${result.candidate.toFixed(3)}  replaced ${result.replaced.toFixed(3)}  se ${result.se.toFixed(3)}  ${result.pass ? 'pass' : 'fail'}`);
+  process.exit(result.pass ? 0 : 1);
 } else if (step === 'use-prep') {
   const [scenariosPath, ...variants] = rest;
   const root = dir;
@@ -90,6 +103,6 @@ if (step === 'prep') {
     console.log(variant.padEnd(12), `n=${scores.length}`, mean.toFixed(3), scores.map(s => `${s.id}:${s.score.toFixed(2)}`).join(' '));
   }
 } else {
-  console.error('usage: node agents.mjs prep <dir> <variant> | proof <dir> <skill.md>... | score <dir>');
+  console.error('usage: node agents.mjs prep <dir> <variant> | proof <dir> <target>... | score <dir> [rep] | compare <candidateRoot> <replacedRoot>');
   process.exit(2);
 }
