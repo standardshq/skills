@@ -36,9 +36,9 @@ What is never a ruling of yours:
   draft (a merge, a push to a shared branch, a publish): Build performs none of them;
 - a change to a public contract, a security posture or an agent's authority, and a plan so broken
   that every path forward is a guess: the run stops as `build.md` § Stopping mid-way says;
-- a criterion of `## Acceptance`, an assertion of the plan, and what a test that existed before
-  the change expects, unless a line of `## Acceptance` or a `ruling` asks for the new value:
-  they are frozen, and the code changes to meet them.
+- a criterion of `## Acceptance`, and what a test that existed before the change expects where
+  neither a line of `## Acceptance` nor a `ruling` asks for the new value: the code changes to
+  meet them. An assertion of the plan follows `plan.md` § Assertions come from acceptance.
 
 ## The record
 
@@ -52,9 +52,22 @@ record lives in two places, and you trust them and `git log` over your own recol
 | a ruling, a parked finding, a deferred minor | one line each in the issue's `context`, where the next run and step 8 of `build.md` read them |
 | what only this run needs: each task's BASE, each fix round | `<scratch>/ledger.md`, appended as you go |
 
+**`<scratch>`** is one folder outside the clone, kept by the run's machine for as long as the run
+lives: the ledger, the briefs, the reports and the review packages go there, so none of them is
+ever committed. Create it before the first dispatch and write its path on the ledger's first
+line. A run on a new machine has none of it and needs none: it starts a new ledger from the
+ticks under `## Plan`, the `Task <N>:` and `Ruling:` lines of `context` and `git log` of the
+branch, and writes each brief again from the plan.
+
 Read the plan once, note its header and its Global constraints, and read `## Spec` and
 `## Acceptance`: conflicts inside the plan resolve against them. A task whose boxes are ticked is
 done: never dispatch it again. Start at the first task not ticked.
+
+**A task pushed and not ticked.** A run that goes on after another one checks the first task not
+ticked before dispatching it: when the branch already holds that task's commits (its files and
+its test are there, `git log` names it) and its test passes, the earlier run died between the
+push and the tick. Tick it and take the next: only reviewed commits are ever pushed, and a
+second implementer would find its test already green.
 
 ## Models
 
@@ -102,10 +115,10 @@ the first test:
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
 - **Refactoring is not part of the loop.** It belongs to the review, not to the red to green
   cycle.
-- **The assertions are the plan's.** The test asserts the values the task's steps give, as they
-  are written. A value the code cannot reach is reported, never edited.
-- **Tests at the task's seams.** A test is written at the interface the task names (its
-  Interfaces block, its `Test:` path), never against internals.
+- **The assertions are the plan's.** The dispatch carries, word for word, the last point of
+  `plan.md` § Assertions come from acceptance.
+- **Tests at the seam.** A test calls the public interface the task's test step calls, in the
+  file the task names, never internals (`tests.md` § Seams: where tests go).
 - Run typechecking regularly, single test files regularly, and the full test suite once at the
   end. Commit the work to the issue's branch; the controller pushes it.
 
@@ -173,7 +186,7 @@ Implementer subagents report one of four statuses:
 | DONE | go to step 3 |
 | DONE_WITH_CONCERNS | read the concerns before proceeding. About correctness or scope: address them before review. Observations ("this file is getting large"): note them and go to step 3 |
 | NEEDS_CONTEXT | provide the missing context and dispatch again |
-| BLOCKED | assess the blocker: a context problem, provide more context and dispatch again with the same model; the task needs more reasoning, dispatch again with a more capable model; the task is too large, break it into smaller pieces; the plan itself is wrong, rule on the correction, record the ruling, and dispatch again with the ruling carried in the dispatch; a frozen value the code cannot meet, stuck work (`build.md` § Stopping mid-way) |
+| BLOCKED | assess the blocker: a context problem, provide more context and dispatch again with the same model; the task needs more reasoning, dispatch again with a more capable model; the task is too large, break it into smaller pieces; the plan itself is wrong, rule on the correction, record the ruling, and dispatch again with the ruling carried in the dispatch; an assertion that does not fit, `plan.md` § Assertions come from acceptance says what follows |
 
 Never ignore an escalation or force the same model to retry without changes. If the implementer
 said it is stuck, something needs to change.
@@ -192,8 +205,8 @@ missing either verdict: spec compliance and task quality are both required. Impl
 self-review never replaces the task review; both are needed.
 
 - Hand the reviewer its diff as a file, the **review package**: `git log --oneline BASE..HEAD`,
-  `git diff --stat BASE..HEAD` and `git diff -U10 BASE..HEAD`, redirected to one file in the
-  scratch folder named for the range. The output never enters your own context, and the reviewer
+  `git diff --stat BASE..HEAD` and `git diff -U10 BASE..HEAD`, redirected to one file of
+  `<scratch>` named for the range. The output never enters your own context, and the reviewer
   sees the commit list, stat summary, and full diff with context in one read. Use the BASE you
   recorded before dispatching the implementer, never `HEAD~1`, which silently truncates
   multi-commit tasks. Never dispatch a task reviewer without a diff file.
@@ -331,4 +344,4 @@ box of the task ticked.
 | "Reviews slow the loop down" | The loop without reviews is just unverified churn. Reviews are the loop's brakes and steering. |
 | "Keeping the record is overhead" | The record is what survives compaction and the end of the run. Controllers without one have re-dispatched entire completed task sequences. |
 | "The implementer spawned its own reviewer: free extra assurance" | It is a duplicate seat reviewing the same diff; the task review is the gate. A worker-spawned reviewer is a defect to flag, not rigor. |
-| "The test expects the wrong value, I'll correct the test" | The assertion is frozen. The code changes, or the run stops for a person. |
+| "The test expects the wrong value, I'll correct the test" | `plan.md` § Assertions come from acceptance says who corrects an assertion, and when. Nobody else does. |

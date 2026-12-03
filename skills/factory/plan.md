@@ -64,10 +64,12 @@ judged on. The plan turns it into tests and never rewrites it:
   task that carries none says which part of the spec its tests pin instead.
 - Every task holds a test step whose assertions are code: a task with nothing to assert belongs
   inside the task whose deliverable needs it.
-- Once the plan is saved, its assertions are frozen. The code changes to meet them; an assertion
-  is corrected only where it contradicts the criterion it quotes, to that criterion's exact
-  value. One the code cannot meet as the criterion is written is stuck work (`build.md`
-  § Stopping mid-way).
+- Once the plan is saved, its assertions are **frozen**: the code changes to meet them. This is
+  the one home of that rule, and three sentences hold it. The implementer never edits an
+  assertion: it reports the one that does not fit. An assertion that contradicts the criterion it
+  quotes is corrected by the controller of `tasks.md`, to that criterion's exact value, with a
+  `Ruling:` line in `context` that quotes the criterion. A criterion the code cannot meet as it
+  is written is stuck work (`build.md` § Stopping mid-way).
 
 ## Plan header
 

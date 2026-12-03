@@ -43,13 +43,14 @@ first row that matches says where it goes on:
 |---|---|
 | a launch whose context carries a `Next:` line (Watch relaunching a run that died) | what the line names: its branch or its patch, before anything is rebuilt |
 | a `ruling` that answers a Build checkpoint and is newer than everything Build wrote after it | the step that stopped, the ruling applied first: it outranks the section it contradicts |
-| no `## Spec` | step 3, after § A bug: red first for a bug |
+| no `## Spec` | step 3; a bug whose `context` names no red command runs § A bug: red first before it |
 | `## Spec`, and no `## Plan` | step 4 |
 | `## Plan` with a task not ticked | step 6, at the first task not ticked |
 | `## Plan` with every task ticked | step 7 |
 
-*Done when* you hold one launched issue that is yours and the step it goes on at, or its exit is
-written and the run ends.
+*Done when* you hold one launched issue that is yours and the step it goes on at; or its exit is
+written and the run ends, a refusal that stops for a person leaving the issue stopped as
+`SKILL.md` § Sending's *Done when* says.
 
 ## 2. Ground
 
@@ -61,40 +62,44 @@ description.
 
 **The workspace.** For each repository of the issue's `project`: read its facts (`SKILL.md`
 § Repository facts), fetch `targetBranch`, and check out the issue's branch: the one Build's
-draft is on, else a new one named as the repository's rules say (by default `fix/<slug>`,
-`feat/<slug>` or `chore/<slug>`). Read its agent rules there (`AGENTS.md`, `CLAUDE.md`,
-`.cursor/rules`).
+draft is on, or the one `context` names for a bug's red command, else a new one named as the
+repository's rules say (by default `fix/<slug>`, `feat/<slug>` or `chore/<slug>`). Read its agent
+rules there (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules`).
 
 **The scope.** `## Request` as the person wrote it, then the brief: `## Problem`, `## Acceptance`
 and `## Out of scope`, then every `ruling`, which outranks the section it contradicts.
 `## Acceptance` is the oracle you are judged on: it is read, and left exactly as it is.
 
-**A mockup owed.** The change brings new chrome, a new layout or a new interaction, and no file of
-`mockups` is `approved`: before any code, a `design` Decision (`decisions.md` § Mockups), drawn as
-`mockups.md` says, or sent with `Mockups: none` when no run can draw the screen. A feature's
-mockups are drawn here and travel with its spec to step 4. Restyling what exists is built, never
-asked. An `approved` mockup is the screen to build.
+**A mockup owed.** A bug or an enhancement brings new chrome, a new layout or a new interaction,
+and no file of `mockups` is `approved`: before any code, a `design` Decision (`decisions.md`
+§ Mockups), drawn as `mockups.md` says, or sent with `Mockups: none` when no run can draw the
+screen. A feature sends none here: `design.md` § 4 draws its screen. Restyling what exists is
+built, never asked. An `approved` mockup is the screen to build.
 
 **The facts.** What the issue, the code at `targetBranch` or the repository's rules can settle is
 settled by reading it: a fact found there is asked of nobody.
 
-*Done when* every repository has its branch and its facts, and no checkpoint is owed.
+*Done when* every repository has its branch and its facts and no checkpoint is owed, or the
+issue is stopped as `SKILL.md` § Sending's *Done when* says.
 
 ## A bug: red first
 
 `type: bug` runs `reproducing.md` before step 3 and before any production edit. Its first two
 phases end on a red command: a test or script that fails on the unmodified branch for the
-reported reason. That failing test is the first commit of the branch. Write the command and its
-redacted output in `context`, so a later run finds them. A bug you can see on a screen gets a
-capture of it in `evidence` (`kind: reproduction`) unless one is there already.
+reported reason. That failing test is the first commit of the branch, and it is pushed at once,
+on the branch alone, with no pull request: each run has its own machine, and a commit left on it
+dies with the run. It is the first outward write, so the re-read of `SKILL.md` § Neighbours comes
+before it. Then write in `context` the branch, the command and its redacted output: a run that
+goes on later checks that branch out at step 2 and finds the red test there. A bug you can see on
+a screen gets a capture of it in `evidence` (`kind: reproduction`) unless one is there already.
 
 No red after the loop: a `decision` checkpoint naming each attempt to reproduce and what it
 showed. Its options are the ways `reproducing.md` names to get a loop (access to an environment
 that reproduces it, a redacted artifact, temporary instrumentation in production), each offered
 only where it is real, and the exit, recommended when the evidence says the bug is gone.
 
-*Done when* the red command is committed and written in `context`, or the checkpoint is sent and
-the issue is stopped as `SKILL.md` § Sending's *Done when* says.
+*Done when* the remote branch holds the red commit and `context` names the branch and the
+command, or the issue is stopped as `SKILL.md` § Sending's *Done when* says.
 
 ## 3. Design
 
@@ -130,27 +135,26 @@ its value and its debt, read from `## Spec` and its `### Value and debt`:
 
 | On the card | Holds |
 |---|---|
-| the situation | what the product does today; what blocks it: nothing is built before a person agrees to it |
+| the situation | what the product does today; what blocks it: nothing is built before a person agrees to it, naming any call of the spec that alters a public contract, a security posture or an agent's authority |
 | the question | whether to build it as described |
-| the option that approves | the spec in rule 1's three lines, then what happens next (the code is written and a pull request opened, with no further question), then its debt as the cost: what stays to maintain once it ships |
+| the option that approves | the spec in rule 1's three lines, then what happens next (the code is written and a pull request opened; a question comes back only if the work cannot go on as described), then its debt as the cost: what stays to maintain once it ships |
 | the option that changes it | say what: the description is rewritten with it and shown again, and nothing is built meanwhile |
 | the exit | rule 4's fixed text |
 | the recommendation | the verdict of `design.md` § 4: the approval when the evidence shows value that outweighs the debt, the exit when it shows the reverse or the capability already there |
 
 The calls made unasked ride the card as defaults, named in the checkpoint's `Recommendation:`.
-The mockups drawn at step 2 are attached, one per option a person would see differently. The
+The mockups `design.md` § 4 drew are attached, one per option a person would see differently. The
 issue the card links holds the whole spec and `## Acceptance`: the approval covers both.
 
 Build commits nothing on a feature before that Decision is answered, and nothing after a refusal.
-The run that asked applies the answer as `decisions.md` § Answer says, reading it first for what
-it says: an answer that gives the work up in the person's own words is the exit, whatever its
-words. The Build run woken next reads the newest `ruling` on that Decision before anything else:
+The run that asked applies the answer as `decisions.md` § Answer says, and ends. A Build run
+woken after it reads the newest `ruling` on that Decision before anything else:
 
 | The answer | Build |
 |---|---|
 | picks the approval | goes on at step 5: only this answer lets a commit happen on a feature |
 | asks for a change, by its option or in the person's own words | rewrites the spec with it (step 3), tries it again, and sends the new spec as a new Decision |
-| picks the exit, or gives the work up | builds nothing: the issue is Closed as `decisions.md` § Answer says, and a run that still finds it In progress closes it that way, naming the `ruling` |
+| picks the exit, or gives the work up in the person's own words | builds nothing: the run that applied the answer closed the issue from Paused (`decisions.md` § Answer, the exit), and no Build run is woken |
 | is anything else: a remark, a condition, an approval of something the card did not show | commits nothing on it, and sends a new Decision that quotes the answer and asks the one thing it leaves open |
 
 A feature with no `ruling` that approves its spec is not approved, whatever its status, its
@@ -165,9 +169,9 @@ goes on to step 5 with nothing this step owes a person left unanswered, or is st
 
 Read `plan.md` and follow it. The plan is written under `## Plan` of the issue: its header, then
 one `### Task <N>` per task, each step a checkbox. A task is **ticked** when every box under its
-heading reads `- [x]`. Each task's assertions are derived from `## Acceptance`, exact values
-included, and are frozen once the plan is written: from here on the code changes to meet them. A
-bug's first task turns its committed red test green.
+heading reads `- [x]`. Each task's assertions are derived from `## Acceptance` and frozen, as
+`plan.md` § Assertions come from acceptance says. A bug's first task turns its pushed red test
+green.
 
 *Done when* the re-read `body` holds `## Plan`, every criterion of `## Acceptance` is asserted by
 a task the plan names, and every other section is as it was.
@@ -179,12 +183,12 @@ task at a time, an implementer subagent, then a reviewer subagent whose blocking
 send the task back, then the task's commits pushed and the task ticked on the issue. The run
 takes no pause between tasks; `SKILL.md` § Neighbours says what bounds it.
 
-**The draft.** Before the first push, re-read each repository's open PRs for one that cites this
-issue (`SKILL.md` § Neighbours): one there that is not Build's draft means a neighbour opened it,
-so push nothing and end. Otherwise push the first task's commits once its review is clean, and
-open the pull request as a draft against `targetBranch`: title as the repository's rules say (by
-default a conventional commit line), body by `pr-body.md`, its `owner/repo#N` added to
-`pullRequests` beside the lines already there. Every later task is pushed to it before it is
+**The draft.** Before the first task's push, re-read each repository's open PRs for one that
+cites this issue (`SKILL.md` § Neighbours): one there that is not Build's draft means a neighbour
+opened it, so push nothing and end. Otherwise push the first task's commits once its review is
+clean, and open the pull request as a draft against `targetBranch`: title as the repository's
+rules say (by default a conventional commit line), body by `pr-body.md`, its `owner/repo#N` added
+to `pullRequests` beside the lines already there. Every later task is pushed to it before it is
 ticked, so a tick always names commits the remote holds. A push the remote refuses means the
 branch moved under you: an `attempt` row, `Cause: environment`, and the run ends.
 
@@ -204,7 +208,8 @@ A run decides what the spec, the plan and the code can settle, and writes each c
 `Resume at:` is `build`, in two cases only:
 
 - **A ruling only a person can give.** The right change alters a public contract, a security
-  posture or an agent's authority: the card asks the one question that forks the work.
+  posture or an agent's authority: the card asks the one question that forks the work. A feature
+  whose spec already states that change as a call (`design.md` § 2) takes no stop for it here.
 - **Stuck.** The work cannot go on, and no test you could write or command you could run would
   change that: an acceptance criterion the code cannot meet as written, a dependency that is
   absent, two criteria that contradict, a spec still blocked at its third trial. `Reason:` names
@@ -235,7 +240,8 @@ attach a capture of the result to `evidence` (`kind: proof`), the same screen as
 mockup or the reproduction.
 
 *Done when* every `verify` command exits 0 on the branch head, and that head is the one the draft
-will carry.
+will carry; or, the gate red a third time, the issue is stopped as `SKILL.md` § Sending's *Done
+when* says.
 
 ## 8. Deliver
 

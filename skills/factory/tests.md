@@ -15,10 +15,11 @@ care about internal structure.
 A **seam** is the public boundary you test at: the interface where you observe behavior without
 reaching inside. Tests live at seams, never against internals.
 
-**Test only at the seams the task names:** its Interfaces block and its `Test:` path. You cannot
-test everything, so the plan agrees the seams up front: that is how testing effort lands on the
-critical paths and complex logic instead of every edge case. A task that names no seam for a
-behaviour it asks you to prove is reported to the controller as NEEDS_CONTEXT.
+**The seam of a test is the public interface the plan's test step calls.** The plan writes each
+test out, names its file and gives the signature of what it calls: test there. You cannot test
+everything, and the tests the plan wrote out are where the effort goes: the critical paths and
+the complex logic, not every edge case. A behaviour the task asks you to prove through no public
+interface is reported to the controller as NEEDS_CONTEXT.
 
 ## Anti-patterns
 

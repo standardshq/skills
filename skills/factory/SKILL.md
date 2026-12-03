@@ -48,14 +48,14 @@ A **neighbour** is another live run of the factory; two on one piece of work is 
   (other than Build's own draft for it, which a resuming Build run continues), a newer
   `checkpoint` row, or a status your stage does not own means a neighbour got there first. Write
   nothing more on it and end; say so in your report.
-- **A pull request's `factory:` labels** say where it stands (§ Pull requests): read them before
-  taking it, and set them as you work.
+- **A PR's `factory:` labels** say where it stands (§ Pull requests): read first, set as you work.
 - **Watch sees every run**: it launches the owner on work no live run is on, relaunches a run that
   died, and tells a person when a stage stops. A stage run never launches another routine.
 - **Two hours of work** end a Triage run as a failure (`timeout`), and a Build run that ticked no
   task of its plan in that time. A Build run still ticking tasks goes on; one that dies resumes at
   the first unticked task. Land hands over instead (`land.md` § Waiting for checks).
 - **Two neighbours on one piece of work**: the one that noticed writes `Rule: two_runs`, and ends.
+  A run woken by a push while a live run of its routine holds the issue is no neighbour: no row.
 
 ## Every run ends on a row
 

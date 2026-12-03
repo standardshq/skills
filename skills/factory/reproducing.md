@@ -7,7 +7,7 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 | Phase | When | Leaves |
 |---|---|---|
 | 1 and 2 | before step 3 (`build.md` § A bug: red first) | the red command, committed first |
-| 3 and 4 | step 3 | the cause the loop proved, written in the spec |
+| 3 and 4 | step 3 (`design.md` § 1) | the cause the loop proved, written under `### Cause` of the spec |
 | 5 | its failing test with phases 1 and 2, its fix in steps 5 and 6 | the plan's first task turns the red test green |
 | 6 | step 7, before the gate | a branch with no trace of the hunt |
 

@@ -57,6 +57,11 @@ afterwards and cannot undo.
 its wording suggests, the rewrite of a neighbouring behaviour, the convenience that defeats the
 why. Find the one this request invites, and what in the brief or the why rules it out.
 
+**A bug: prove the cause.** Run phases 3 and 4 of `reproducing.md` here, against the red command
+`build.md` § A bug: red first pushed: rank the hypotheses, write the list in `context`, and probe
+them one variable at a time until one prediction holds on the loop. The cause that held, the
+prediction that proved it and the hypotheses ruled out go in the spec under `### Cause`.
+
 **Do recon.** Once you have a bit of grounding and looking further would help, go look: deeper
 into the codebase, the project's own files and data, or the web. Keep what you looked for and
 what you found.
@@ -66,8 +71,9 @@ or how it has to be built, like a constraint, a conflict, or a cheaper path, it 
 said plainly.
 
 *Done when* you can say in two sentences what they want, who it is for and why, in their terms;
-name how the relevant parts work today with `file:line`; and every item of the ground is answered
-from the evidence or listed as an open point.
+name how the relevant parts work today with `file:line`; every item of the ground is answered
+from the evidence or listed as an open point; and a bug's cause is proved by a prediction that
+held on its red command.
 
 ## 2. Settle every open point
 
@@ -94,14 +100,17 @@ they will read it: one line per call, under `### Calls made`.
 
 **Show, don't tell.** Whenever seeing would help more than reading, sketch it in text: a few
 lines of what they would see, the command and its output, the row before and after. A screen
-whose look is theirs to decide is a mockup owed (`build.md` step 2, `mockups.md`).
+whose look is theirs to decide is a mockup owed: `build.md` step 2 for a bug or an enhancement,
+step 4 below for a feature.
 
 **Spike to feel things out.** A quick throwaway build is often the cheapest way to learn whether
 something works. Spike in your scratch folder, with no tests or minimal ones, outside the branch:
 nothing of it is committed. Bring what the spike taught you back into the spec, then delete it.
 
-`build.md` § Stopping mid-way names the two cases where a point stops the run instead of being
-decided here.
+**A point no run decides alone** alters a public contract, a security posture or an agent's
+authority. For a bug or an enhancement it stops the run (`build.md` § Stopping mid-way). A
+feature's spec states it as a call, first under `### Calls made` and marked `needs approval`: the
+spec's approval is what settles it, and nothing is built on it before.
 
 *Done when* every open point sits in one pile with its answer, and each point of the third pile
 names what its answer changes for the person.
@@ -122,9 +131,8 @@ is genuinely one sensible way, say so and explain why the others do not fit.
 This is for how it gets built. What they want is settled by steps 1 and 2, and no approach is
 allowed to change it.
 
-A bug's approaches are the ways to fix the cause its red command proved (`reproducing.md`, the
-hypotheses of phase 3 and what phase 4 showed): at the cause, or where the symptom shows, with
-what each leaves broken.
+A bug's approaches are the ways to fix the cause step 1 proved: at the cause, or where the
+symptom shows, with what each leaves broken.
 
 *Done when* two or three approaches are written with what each trades off, or one with the
 reason the others do not fit, and one is picked with its reason.
@@ -166,8 +174,12 @@ rollback, and the cost of every later change.
 **The change surface.** Affected interfaces and modules, compatibility, security, tenancy,
 observability, test seams, rollout and rollback, the smallest vertical slice that carries the
 value, and the product, experience, data or architecture decisions the spec took as calls.
-Separate verified facts (with `file:line`), inferences and calls. When the change alters what a person
-sees, the screen is the question: one mockup per option (`mockups.md`).
+Separate verified facts (with `file:line`), inferences and calls.
+
+**The screen.** A feature that brings new chrome, a new layout or a new interaction, with no file
+of `mockups` `approved`, has its screen drawn here and nowhere else: one mockup per option a
+person would see differently, as `mockups.md` says, attached to `mockups` with
+`status: proposed`.
 
 **The verdict** is a recommendation, drawn from this evidence alone:
 
@@ -203,9 +215,10 @@ for word, its own headings at `###` so the section stays whole:
 | `### Intent` | what they want, who it is for and why, in their words where they gave them; how the relevant parts work today and what the change touches; what you found that they may not have considered |
 | `### Goals, non-goals, anti-goals` | what it must do; what it leaves alone, `## Out of scope` included; what would make it a failure even if it works, the trap named among them |
 | `### Constraints` | what the repository's rules, the stored data, the callers and the platform impose; the feature flag it ships behind, when those rules name flags and a person will see the change |
+| `### Cause` | a bug only: the cause step 1 proved, the prediction that held on the red command, the hypotheses ruled out |
 | `### Approaches` | step 3 |
 | `### Design` | what the change does, case by case, with exact values: each command, screen, record, stored file and caller it reaches and what that does afterwards, the ones that stay as they are named too; errors and their messages; what cannot be undone. The parts of the how the request, the brief or a ruling decided, as they decided them |
-| `### Calls made` | one line per call of yours: the choice, its reason, what it costs if it is wrong |
+| `### Calls made` | one line per call of yours: the choice, its reason, what it costs if it is wrong; a feature's calls marked `needs approval` first |
 | `### Value and debt` | a feature only: step 4, with its `Verdict:` |
 | `### Left to the builder` | what the plan may settle either way |
 

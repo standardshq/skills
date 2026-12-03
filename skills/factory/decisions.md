@@ -39,7 +39,7 @@ The answer resumes the run that asked. `read decision:<id>` for the answer, `ans
 | the issue is no longer where you left it (Paused): a person moved it, the PR merged, or a `ruling` row newer than your checkpoint records a person's move (Paused again on a newer checkpoint) | the `ruling`, with `Superseded by:` that gesture and its time | change nothing else |
 | drawing it together in a sitting | the `ruling` | it stays Paused for the sitting |
 | the person says, in their own words, that they take the work | the `ruling`, which quotes their direction | Human, `waitingOn` the person who answered, so Needs you shows it |
-| the exit | the `ruling` | Closed, `closeReason` `wont_do` unless the answer names refuted, overtaken or duplicate; close its open PRs with a comment naming the ruling |
+| the exit, picked or said in the person's own words (an answer that gives the work up) | the `ruling` | Closed, `closeReason` `wont_do` unless the answer names refuted, overtaken or duplicate; close its open PRs with a comment naming the ruling |
 | any other answer to a Build checkpoint | the `ruling` | In progress: the answer is the launch (`workflow.md` § Launch), and the next Build run starts from it |
 | any other answer to a Land checkpoint whose PR is open | the `ruling` | In review; Land's next run judges it again |
 | any other answer | the `ruling` | Backlog: Triage takes rulings first and routes by `Resume at:` |

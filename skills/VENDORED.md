@@ -85,8 +85,9 @@ folded in:
 - The scripts `task-brief`, `review-package`, `sdd-workspace` and `sdd-repo` are not carried: the
   brief and the review package are written with plain `git` commands.
 - From `implement` and `tdd` § Rules of the loop: § The loop inside a task, which every
-  implementer dispatch carries. The assertions it tests are the plan's, and the seams are the
-  ones the task names: the stop that asked a person for a seam is gone.
+  implementer dispatch carries. The assertions it tests are the plan's, and the seam of a test
+  is the public interface the plan's test step calls: the stop that asked a person for a seam is
+  gone.
 
 `implementer-prompt.md`, `task-reviewer-prompt.md`, `re-review-prompt.md`: copied from
 `subagent-driven-development`. Pointers to its model section and its scripts now name
@@ -95,7 +96,8 @@ decides" becomes "the controller rules on it"; the implementer template gains a 
 Loop` placeholder.
 
 `tests.md`: `tdd`'s `tests.md` unchanged, under `tdd`'s own sections on what a good test is,
-seams and anti-patterns; seams are the ones the task names. `mocking.md`: unchanged under a
+seams and anti-patterns; the seam is the interface the plan's test step calls. `mocking.md`:
+unchanged under a
 two-line opening.
 
 `reproducing.md`, from `diagnosing-bugs`: a table places its six phases on Build's steps; "ask
