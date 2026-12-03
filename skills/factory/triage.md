@@ -44,8 +44,10 @@ type: set `type` and go on to § 1 in the same run.
 
 **Stop for a person** (`SKILL.md` § Asking a person, `need: decision`) when the issue holds several
 independent outcomes, needs a product ruling to pick a type, or is too vague to route without
-inventing behaviour. The question is the one that settles it. Several outcomes: offer the split
-into one issue each as the recommendation. `Resume at: triage`.
+inventing behaviour. The question is the one that settles it, asked of the issue's author when
+they are an active person of the workspace, else the project's first active maintainer; every
+other Triage card goes to the recipient `SKILL.md` § Sending names by default. Several outcomes:
+offer the split into one issue each as the recommendation. `Resume at: triage`.
 
 *Done when* `type` holds one value, or the issue is stopped as `SKILL.md` § Sending's *Done when*
 says.
@@ -146,8 +148,10 @@ Every issue left Ready carries a `priority`: the pipe is ordered by it.
 Triage closes on repository evidence alone. These stay open whatever the scripts print, because
 their evidence lives outside the repository: an issue with a `ruling`; one a person edited after
 it was filed (activity); one whose only defect is age. For them, stop for a person
-(`need: decision`): the exit, recommended when the evidence says so, or keeping it open, each with
-what happens next.
+(`need: decision`) with a card asking whether to close it. It has two outcomes, so rule 2 of
+`SKILL.md` § The card words their labels: the table's yes (close it, recommended when the evidence
+says so) and no (keep it open, with what happens next); rule 4's fixed text is the yes's
+description.
 
 ## Release and rulings
 
@@ -191,12 +195,18 @@ fenced issue is always the kept one. Append to the kept issue's `context` what o
 carried, with `issues:<id>`. Close the other only when it is the one you are triaging, with the
 kept issue in its `links` (`kind: duplicates`); the kept one gets the inverse on its own.
 
+*Done when* every printed pair is ruled same or distinct in your notes, and each same pair's kept
+issue holds in its `context` what only the other carried.
+
 ## 3. Families
 
 Run `saga-scan.mjs` on the repository. If the file the fix lives in tops the saga list, or the fix
 would add a call the binding list names, the issue is a symptom: the next compensation, not the
 fix. Name the family: the change that ends it is the boundary, or the one canonical name every
 caller must use.
+
+*Done when* you can say whether the fix's file is on the saga list and whether the fix adds a call
+the binding list names, and a symptom's family is named.
 
 ## 4. Size
 
@@ -211,8 +221,9 @@ request counts as much as a long one. § Launch reads it against `autoLaunchSize
 | `standard` | one reviewable change, no trigger |
 | `full` | several days of work, a request that leaves open what the person wants, or any trigger |
 
-A `full` issue stays one issue for every person and every stage. Put the size and the line that
-drove it in the `screening` row.
+A `full` issue stays one issue for every person and every stage.
+
+*Done when* one size and the line that drove it are ready for the `screening` row.
 
 ## 5. Verdict
 
@@ -241,6 +252,10 @@ instead of a Build run. The body of a `close` row states the command that produc
 quotes the line of the issue that no longer holds, so the next reader re-runs it rather than
 re-litigates it.
 
+*Done when* the `screening` row reads back with its `Verdict:` and `Size:`, and the issue shows
+the status that verdict names: `closed` with its `closeReason`, Paused under its `checkpoint`
+row, or ready-routed to § 6.
+
 ## 6. The agent brief
 
 Build works from the brief; the request and discussion are context. Write it into `body`, one
@@ -249,12 +264,15 @@ section at a time, each other section written back word for word:
 | Section | Holds |
 |---|---|
 | `## Problem` | current behaviour and desired behaviour, edge and error cases included; "Reported cause (hypothesis)" when § Type first kept one |
-| `## Acceptance` | criteria a test or a command proves, each one on its own: `toBe`-exact, never "works correctly". Written when the issue has none; one already there is left as it is |
+| `## Acceptance` | criteria a test or a command proves, each one on its own: `toBe`-exact, never "works correctly". Triage is its writer, and this is the one place it is written: every criterion already there is kept, one no test or command can prove is made exact, missing ones are added, none is dropped |
 | `## Out of scope` | the adjacent changes Build leaves alone |
 
 Write it to stay true while the code moves: interfaces and behaviour, never paths or line numbers;
 what the system does, never how to edit it. A ruling outranks the sections it contradicts. Build
 writes the interfaces and the plan.
+
+*Done when* the re-read `body` holds the three sections, every `## Acceptance` criterion provable
+by a named test or command, and every other section as it was.
 
 ## Launch
 
@@ -284,6 +302,9 @@ To launch: the § 5 `screening` row, the run's only one for the issue, carries `
 and its grant (`autoLaunch` set by whom and when, or `decisions:<id>` answered by whom); then
 `status: in_progress`.
 
+*Done when* the re-read issue is `in_progress` under a `screening` row carrying `Launch:`, or is
+`ready` with a `priority` and no `Launch:` line, because no case held.
+
 ## Weekly sweep
 
 Judge the whole open backlog of each project against itself and today's branch. Every finding
@@ -295,6 +316,9 @@ the sweep sends no Decision.
    append the pair to both issues' `context`, so their next triage rules on it.
 2. **Families:** `issue-families.mjs --project <id>`. For an unshaped family of two or more open
    members, append the family to each member's `context`: one plan may ship them.
+
+*Done when* every printed pair is closed or written in both issues' `context`, and every printed
+family is written in each member's `context`.
 
 ## Report
 

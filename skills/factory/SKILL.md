@@ -166,7 +166,7 @@ Call `send` with `questions`, with one mockup per option a person would see diff
 | the question | the card: the question in 200 characters, the situation in its context in 200 more, and each option's label with its description, which has no bound. What does not fit is in the issue the card links |
 
 **The recipient** is the project's first active maintainer (`maintainers`, walking up to the
-root), unless the stage file names another (Triage: the issue's author, when an active person).
+root), unless the stage file names another (Triage's type question: its author, if active).
 **A go Land may not merge** names its person in `waitingOn` and in the review request: take the
 `reviewers` line whose glob matches the pull request's changed paths, the last match winning (`**`
 matches every path). `user:<login>`: the active maintainer with that GitHub login. `team:<slug>`:

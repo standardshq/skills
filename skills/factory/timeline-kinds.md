@@ -38,6 +38,7 @@ short name, added here in the same change.
 | `merged_unjudged` | a pull request merged with no go verdict on its merged head |
 | `fix_after_merge` | a fix pushed or owed on a pull request already merged |
 | `decision_unsendable` | a Decision the run owed and could not send |
+| `unroutable_ruling` | a `ruling` whose `Resume at:` names no stage that can take it (written by Triage) |
 | `target_red` | a required check red on the target branch itself |
 | `flaky_check` | a check red on a step the diff cannot reach, twice |
 | `run_died` | a run that failed or was interrupted with its work unfinished (written by Watch) |
