@@ -16,6 +16,9 @@ const REPLACED_SKILLS = [
 // Lines each routine reads today at 1a5ddaa; the new count must stay strictly below.
 const BUDGETS = { intake: 733, triage: 1033, build: 645, land: 852, watch: 575 };
 
+// A capitalised stem (AGENTS.md, README.md) names a file of the repository the skill works in.
+const REPOSITORY_FILE = /^[A-Z][A-Z_]*\.md$/;
+
 const collapse = (text) => text.replace(/\s+/g, " ");
 
 export function checkRules(rules, read) {
@@ -36,6 +39,7 @@ export function checkPointers(files) {
       if (backticked.has(skill)) failures.push(`${name}: names the replaced skill ${skill}`);
     }
     for (const [, target] of text.matchAll(/`([^`/\s]+\.md)`/g)) {
+      if (REPOSITORY_FILE.test(target) && target !== "SKILL.md") continue;
       if (!(target in files)) failures.push(`${name}: points at ${target}, which does not exist`);
     }
   }

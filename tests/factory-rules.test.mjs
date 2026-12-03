@@ -10,6 +10,8 @@ test("checkRules is silent when the phrase is in its file, and names the rule ot
 });
 test("checkPointers refuses a replaced skill's name and a sibling file that is not there", () => {
   assert.deepEqual(checkPointers({ "SKILL.md": "Read `intake.md`.", "intake.md": "x" }), []);
+  assert.deepEqual(checkPointers({ "SKILL.md": "Read `AGENTS.md` and `CLAUDE.md`." }), []);
+  assert.deepEqual(checkPointers({ "intake.md": "Back to `SKILL.md`." }), ["intake.md: points at SKILL.md, which does not exist"]);
   assert.deepEqual(checkPointers({ "SKILL.md": "We implement it with a pr, then run `gh pr merge` and tdd." }), []);
   assert.deepEqual(checkPointers({ "SKILL.md": "As `working-on-issues` says, read `gone.md`." }),
     ["SKILL.md: names the replaced skill working-on-issues", "SKILL.md: points at gone.md, which does not exist"]);
