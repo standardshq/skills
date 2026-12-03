@@ -198,10 +198,10 @@ download, a runner port already bound, a flake the repository tracks) is rerun o
 GitHub tools, failed jobs only, when its attempt number is 1, then waited for (§ Waiting for
 checks) like any check still running.
 
-**A ruling to apply** (tier 2) skips the judge and is consumed by a `verdict` row on the head
-(this section's shape and round), its body citing the ruling. Before writing it, remove
-`factory:waiting` and clear `waitingOn`: the answer ends the pause, and a go that then meets a
-protected row waits on a person again by § 6:
+**A ruling to apply** (tier 2) skips the judge and is consumed by a `verdict` row on the head (this
+section's shape and round), its body citing the ruling. Before writing it, remove `factory:waiting`
+and clear `waitingOn` as `SKILL.md` § Sending says of a move out of Paused: the answer ends the
+pause, and a go that then meets a protected row waits on a person again by § 6:
 
 - "Accept it as it stands": `Outcome: go`, the person's approval of this head. Run § 6 from its
   first row, reading `mode: human` as `direct`: the four protected rows still wait on a person,

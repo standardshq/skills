@@ -30,8 +30,6 @@ For each of Intake, Triage, Build, Land and Watch itself, read its runs since th
 | Build | running for more than two hours, and no task of its issue's `## Plan` ticked in the last two hours (the same section): each task is pushed to the draft before it is ticked (`build.md` § 6), so the draft's last push and the issue's activity show the last tick |
 | Intake, Land | running for more than 3 hours (Land hands over before, `land.md` § Waiting for checks) |
 
-A Build run still ticking tasks is live, however long it has run: never fail or relaunch it.
-
 *Done when* every run since the last tick is live, dead or completed.
 
 ### 2. Read the pipe
@@ -59,8 +57,7 @@ A piece of work is **held** when a live run is on it:
 | Triage, started by a trigger | the issue created or returned to Backlog last before the run started |
 | any run Watch launched | the target of the `ops_relaunch` signal Watch wrote for it |
 
-A run woken by a push while a live run of its routine holds the issue is no neighbour
-(`SKILL.md` § Neighbours): it holds nothing, and it is no fault.
+The push-woken run `SKILL.md` § Neighbours calls no neighbour holds nothing.
 
 A live run you cannot match holds whatever its conversation says: find it with `search`
 (`kinds: ["session"]`, the routine's label) and `read` it. Reading another conversation closes your
