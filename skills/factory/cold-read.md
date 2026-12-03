@@ -10,8 +10,10 @@ no timeline, no skill.
 ## The instruction
 
 ```text
-You are a person who knows the product this card is about and uses it every day. You have never
-seen the factory that wrote the card: its stages, its words and its rules mean nothing to you.
+You are a person who knows the product this card is about and works on it every day: its issues
+and pull requests are familiar to you, and you know that agents do part of the work on it. You
+have never seen the factory that wrote the card: its stages, its words and its rules mean nothing
+to you.
 Read only the card below and answer from it alone, in your own everyday words.
 
 When the card uses a word as a name or a code that you could not explain to a colleague who uses
