@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
   cutSection, planChecks, decisionGate, controlIsRed, parity,
   assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares,
-  normalizeSide, checkout,
+  normalizeSide, checkout, copyTree,
 } from "../evals/factory-build/bench.mjs";
 
 test("cutSection returns one section and nothing of the next", () => {
@@ -181,4 +181,20 @@ test("checkout of a real case works from a shallow source", () => {
   assert.equal(sh(target, "tag"), "");
   assert.equal(sh(target, "remote"), "");
   assert.throws(() => execFileSync("git", ["-C", target, "cat-file", "-e", after], { stdio: "ignore" }));
+});
+
+test("a run's repository keeps a tracked relative symlink once the scratch copy is gone", () => {
+  const source = mkdtempSync(join(tmpdir(), "bench-link-"));
+  sh(source, "init", "--quiet");
+  writeFileSync(join(source, "target.txt"), "t\n");
+  symlinkSync("target.txt", join(source, "link.txt"));
+  sh(source, "add", "--all");
+  sh(source, "commit", "--quiet", "-m", "link");
+  const scratch = mkdtempSync(join(tmpdir(), "bench-scratch-"));
+  checkout({ path: source, commit: sh(source, "rev-parse", "HEAD") }, join(scratch, "repo"));
+  const run = join(mkdtempSync(join(tmpdir(), "bench-run-")), "repo");
+  copyTree(join(scratch, "repo"), run);
+  rmSync(scratch, { recursive: true, force: true });
+  assert.equal(readlinkSync(join(run, "link.txt")), "target.txt");
+  assert.equal(sh(run, "status", "--porcelain"), "");
 });

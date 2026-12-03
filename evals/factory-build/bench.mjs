@@ -212,6 +212,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ARMS = ["reference", "candidate", "control", "mutant"];
 const USAGE = "usage: node bench.mjs prep <dir> <arm> [--reps <n>] [--cases <id,…>] [--skill <folder>] | collect <dir> <arm> | pairs <dir> <armA> <armB> | score <dir> | gate <dir> <arm> | control <dir>";
 
+/** Copies a folder as it is: a relative symlink stays relative. */
+export const copyTree = (from, to) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
+
 const read = path => readFileSync(path, "utf8");
 const readOr = (path, fallback = "") => (existsSync(path) ? read(path) : fallback);
 const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(read(path)) : fallback);
@@ -262,12 +265,12 @@ function skillFiller(arm, skillFlag) {
   const candidate = skillFlag ? resolve(skillFlag) : join(HERE, "../../skills/factory");
   const source = { reference: join(HERE, "reference"), control: join(HERE, "control"), candidate, mutant: candidate }[arm];
   if (!existsSync(source)) fail(`no skill folder at ${source}`);
-  if (arm !== "mutant") return target => cpSync(source, target, { recursive: true });
+  if (arm !== "mutant") return target => copyTree(source, target);
   const builds = readdirSync(source, { recursive: true }).filter(path => basename(path) === "build.md");
   if (builds.length !== 1) fail(`${source} holds ${builds.length} build.md files, the mutant needs one`);
   const cut = cutDecision(read(join(source, builds[0])));
   return target => {
-    cpSync(source, target, { recursive: true });
+    copyTree(source, target);
     writeFileSync(join(target, builds[0]), cut);
   };
 }
@@ -275,7 +278,7 @@ function skillFiller(arm, skillFlag) {
 /** Puts the case's repository in `target` and returns the pin: the commit the run starts from. */
 export function checkout(repository, target) {
   if (repository.fixture) {
-    cpSync(join(HERE, "fixtures", repository.fixture), target, { recursive: true });
+    copyTree(join(HERE, "fixtures", repository.fixture), target);
     git(target, "init", "--quiet", "--initial-branch=main");
   } else {
     // Only the history up to the pin: no later commit, tag, reflog or remote for a worker to read.
@@ -353,7 +356,7 @@ function prep(dir, arm, options) {
       writeFileSync(join(folder, "transcript.md"), "# Transcript\n\nNothing asked yet.\n");
       writeFileSync(join(folder, "task.md"), taskFor(arm, folder, c.type));
       fillSkill(join(folder, "skill"));
-      cpSync(repos.get(c.id).path, join(folder, "repo"), { recursive: true });
+      copyTree(repos.get(c.id).path, join(folder, "repo"));
       pins[`${arm}/${run}`] = repos.get(c.id).pin;
     }
     writeJson(join(dir, "_pins.json"), pins);
