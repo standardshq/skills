@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const skills = join(dirname(fileURLToPath(import.meta.url)), "..", "skills");
-const { families } = await import(join(skills, "screening-issues/scripts/issue-families.mjs"));
+const { families } = await import(join(skills, "factory/scripts/issue-families.mjs"));
 
 const DAY = 86_400_000;
 const T0 = Date.parse("2026-10-05T00:00:00Z"); // a Monday
@@ -29,7 +29,7 @@ test("issue-families finds an umbrella from its tasks", () => {
 });
 
 test("readIssues includes issues on records at any depth under the project", async () => {
-  const { readIssues } = await import(join(skills, "screening-issues/scripts/standards.mjs"));
+  const { readIssues } = await import(join(skills, "factory/scripts/standards.mjs"));
   const { writeFileSync, mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const file = join(mkdtempSync(join(tmpdir(), "export-")), "issues.json");
@@ -58,7 +58,7 @@ test("issue-duplicates exits 2 on a bare array with --project", async () => {
   writeFileSync(file, JSON.stringify([{ id: "i1", values: { project: "A" } }]));
   const run = spawnSync(
     process.execPath,
-    [join(skills, "screening-issues/scripts/issue-duplicates.mjs"), "--input", file, "--project", "R"],
+    [join(skills, "factory/scripts/issue-duplicates.mjs"), "--input", file, "--project", "R"],
     { encoding: "utf8" },
   );
   assert.equal(run.status, 2);
@@ -75,7 +75,7 @@ test("an export without a projects tree exits 2 in every script that reads one",
   const wrapped = join(dir, "wrapped.json");
   writeFileSync(bare, JSON.stringify(rows));
   writeFileSync(wrapped, JSON.stringify({ data: rows }));
-  const script = (name) => join(skills, "screening-issues/scripts", name);
+  const script = (name) => join(skills, "factory/scripts", name);
   const spawn = (name, ...args) =>
     spawnSync(process.execPath, [script(name), ...args], { encoding: "utf8" });
   assert.equal(spawn("issue-duplicates.mjs", "--input", wrapped, "--project", "R").status, 2);
@@ -86,7 +86,7 @@ test("an export without a projects tree exits 2 in every script that reads one",
 });
 
 test("the screening scripts read an issue's body and context, no other field", async () => {
-  const { issueText } = await import(join(skills, "screening-issues/scripts/standards.mjs"));
+  const { issueText } = await import(join(skills, "factory/scripts/standards.mjs"));
   const text = issueText({
     id: "i",
     values: { body: "in body", context: "in context", problem: "gone", handoff: "gone" },
@@ -95,7 +95,7 @@ test("the screening scripts read an issue's body and context, no other field", a
 });
 
 test("issue-duplicates pairs on paths in body or context, and on the title", async () => {
-  const { candidatePairs } = await import(join(skills, "screening-issues/scripts/issue-duplicates.mjs"));
+  const { candidatePairs } = await import(join(skills, "factory/scripts/issue-duplicates.mjs"));
   const row = (id, values) => ({ id, createdAt: at(0), values: { title: `zebra${id}`, status: "backlog", ...values } });
   const paths = "src/one/a.ts and src/two/b.ts";
   const inBody = candidatePairs([row("a", { body: paths }), row("b", { body: paths })]);
@@ -129,7 +129,7 @@ test("issue-families prints an issue with no family", async () => {
   writeFileSync(file, JSON.stringify({ projects: [{ id: "R" }], data }));
   const run = spawnSync(
     process.execPath,
-    [join(skills, "screening-issues/scripts/issue-families.mjs"), "--input", file, "--project", "R"],
+    [join(skills, "factory/scripts/issue-families.mjs"), "--input", file, "--project", "R"],
     { encoding: "utf8" },
   );
   assert.equal(run.status, 0);
@@ -149,7 +149,7 @@ test("issue-freshness flags a stale path cited in body or in context", async () 
     writeFileSync(file, JSON.stringify({ projects: [], data }));
     return spawnSync(
       process.execPath,
-      [join(skills, "screening-issues/scripts/issue-freshness.mjs"), id, "--input", file, "--checkout", dir, "--branch", "main"],
+      [join(skills, "factory/scripts/issue-freshness.mjs"), id, "--input", file, "--checkout", dir, "--branch", "main"],
       { encoding: "utf8" },
     ).stdout;
   };

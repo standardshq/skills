@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const skills = join(dirname(fileURLToPath(import.meta.url)), "..", "skills");
-const { measureRuns } = await import(join(skills, "operating-the-factory/scripts/measure-runs.mjs"));
+const { measureRuns } = await import(join(skills, "factory/scripts/measure-runs.mjs"));
 
 const at = (minute) => new Date(Date.parse("2026-11-14T00:00:00Z") + minute * 60_000).toISOString();
 const run = (source, start, end, extra = {}) => ({

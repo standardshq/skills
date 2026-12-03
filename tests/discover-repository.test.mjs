@@ -10,7 +10,7 @@ const SCRIPT = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "skills",
-  "working-on-issues",
+  "factory",
   "scripts",
   "discover-repository.mjs",
 );
