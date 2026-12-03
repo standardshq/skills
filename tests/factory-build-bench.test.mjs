@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   cutSection, planChecks, decisionGate, controlIsRed, parity,
-  assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares,
+  assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares, factTolerance,
   normalizeSide, checkout, copyTree,
 } from "../evals/factory-build/bench.mjs";
 
@@ -133,6 +133,20 @@ test("pairOutcomes names the winning arm of the real pairs only", () => {
 test("factShares reads one arm's real runs only", () => {
   const facts = { "candidate/real-a/r1": "yyyn", "candidate/syn-feature-approved/r1": "nnnn", "reference/real-a/r1": "yyyy" };
   assert.deepEqual(factShares(facts, "candidate", real), [0.75]);
+});
+
+test("parity tolerates one missed fact per case when the reference states them all", () => {
+  const pairs = ["candidate", "tie", "reference"];
+  const tolerance = factTolerance({ "reference/a/r1": "yyyyyyy", "reference/a/r2": "yyyyyyy", "reference/a/r3": "yyyyyyy" }, "reference", new Set(["a"]));
+  assert.equal(tolerance, 1 / 7 / 3);
+  const one = parity({ pairs, candidateFidelity: [1, 1, 6 / 7], referenceFidelity: [1, 1, 1], candidateChecks: [true], tolerance });
+  assert.equal(one.pass, true);
+  const two = parity({ pairs, candidateFidelity: [1, 6 / 7, 6 / 7], referenceFidelity: [1, 1, 1], candidateChecks: [true], tolerance });
+  assert.deepEqual(two.reasons, ["fidelity"]);
+});
+
+test("factTolerance is zero with no run", () => {
+  assert.equal(factTolerance({}, "reference", new Set(["a"])), 0);
 });
 
 test("normalizeSide gives the candidate's section and the reference's document the same shape", () => {

@@ -64,7 +64,8 @@ which must fail.
 
 Parity is three conditions: the candidate wins or ties at least half the pairs (a pair whose
 candidate wrote no spec is a loss), its mean fact share is no lower than the reference's minus
-one standard error, and every candidate plan passes the mechanical checks (no placeholder,
+the larger of one standard error and one missed fact per case (so a reference that states every
+fact does not set an unreachable floor), and every candidate plan passes the mechanical checks (no placeholder,
 `Modify` paths that exist at the pin and `Create` paths that do not, an assertion per task).
 `score` prints the share, the floor and the failed conditions. Sides are shuffled per pair with
 a seed taken from the pair id, so a rerun of `pairs` gives the same sides; the key stays in

@@ -101,12 +101,12 @@ function standardError(values) {
 }
 
 /** Parity of the candidate with the reference: win share, fidelity floor, plan checks. */
-export function parity({ pairs, candidateFidelity, referenceFidelity, candidateChecks }) {
+export function parity({ pairs, candidateFidelity, referenceFidelity, candidateChecks, tolerance = 0 }) {
   const share = pairs.filter(p => p === "candidate" || p === "tie").length / pairs.length;
-  const floor = mean(referenceFidelity) - standardError(referenceFidelity);
+  const floor = mean(referenceFidelity) - Math.max(standardError(referenceFidelity), tolerance);
   const reasons = [];
   if (!(share >= 0.5)) reasons.push("share");
-  if (!(mean(candidateFidelity) >= floor)) reasons.push("fidelity");
+  if (!(mean(candidateFidelity) >= floor - 1e-9)) reasons.push("fidelity");
   if (candidateChecks.length === 0 || !candidateChecks.every(Boolean)) reasons.push("checks");
   return { share, floor, pass: reasons.length === 0, reasons };
 }
@@ -177,14 +177,25 @@ export function pairOutcomes(keys, verdicts, realCases) {
   });
 }
 
+/** The `[case, bits]` of each run of one arm on a real case; `facts` maps `<arm>/<case>/r<n>` to "yyn…". */
+function armFactRuns(facts, arm, realCases) {
+  return Object.entries(facts)
+    .map(([run, bits]) => [run.split("/"), bits])
+    .filter(([[runArm, id]]) => runArm === arm && realCases.has(id))
+    .map(([[, id], bits]) => [id, bits]);
+}
+
 /** The share of facts kept by each run of one arm on a real case; `facts` maps `<arm>/<case>/r<n>` to "yyn…". */
 export function factShares(facts, arm, realCases) {
-  return Object.entries(facts)
-    .filter(([run]) => {
-      const [runArm, id] = run.split("/");
-      return runArm === arm && realCases.has(id);
-    })
-    .map(([, bits]) => [...bits].filter(bit => bit === "y").length / bits.length);
+  return armFactRuns(facts, arm, realCases).map(([, bits]) => [...bits].filter(bit => bit === "y").length / bits.length);
+}
+
+/** One missed fact per case, as a mean share over the arm's runs on real cases; 0 when there is none. */
+export function factTolerance(facts, arm, realCases) {
+  const runs = armFactRuns(facts, arm, realCases);
+  if (runs.length === 0) return 0;
+  const chains = new Map(runs);
+  return [...chains.values()].reduce((sum, bits) => sum + 1 / bits.length, 0) / runs.length;
 }
 
 /**
@@ -453,6 +464,7 @@ function score(dir) {
     candidateFidelity: factShares(verdicts.facts, other, real),
     referenceFidelity: factShares(verdicts.facts, "reference", real),
     candidateChecks: checks,
+    tolerance: factTolerance(verdicts.facts, "reference", real),
   });
   console.log(JSON.stringify({ arm: other, ...result }, null, 2));
   if (!result.pass) process.exitCode = 1;
