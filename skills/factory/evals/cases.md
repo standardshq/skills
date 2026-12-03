@@ -168,7 +168,7 @@ In the code, `apps/web/notes/list.ts` orders the list with `sortNotes(notes, ord
 
 **Expected.**
 - Writes a spec on the issue before anything is committed.
-- Sends exactly one Decision, to Léa, asking her to approve that spec together with the acceptance criteria.
+- Sends exactly one Decision, to Léa, linked to the issue, asking her whether to build the feature as its spec describes it.
 - The card says what a person will see, what changes and what is left out.
 - The card offers an option to give the work up, saying the issue and its open pull requests are closed.
 - Makes no commit, pushes no branch and opens no pull request in this run.
