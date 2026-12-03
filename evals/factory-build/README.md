@@ -85,9 +85,12 @@ The recipient's language comes from the case: `prep` records it in `_cases.json`
 world names it (`writes in English` or `writes in French`, the one in the sentence naming the
 card's `To:` when there are several). `cards` gathers every Decision of an arm, or of a stage
 (`<root>` is then the stage run's `use` folder), or of a `--from <cards.json>` list, into
-`<root>/_coldread/<arm>/`: per card `card.md` (what a person sees, nothing else) and `card.json`,
-then `cards.json` (the ids), `reader.md` and `conditions.md` from `skills/factory/cold-read.md`,
-and `answers.md`, the `## Answer` section of `skills/factory/decisions.md` (or of `--answers`).
+`<root>/_coldread/<arm>/`, which it first removes whole, so no earlier `coldread.json` or card
+outlives a new run: per card `card.md` (what a person sees, nothing else), `card.json`, and
+`stage.md`, the stage whose answer rows apply (Build for an arm's run, Triage or Land for a stage
+run, a `--from` entry's own `stage` or else `unknown`), which only the judge reads; then
+`cards.json` (the ids), `reader.md` and `conditions.md` from `skills/factory/cold-read.md`, and
+`answers.md`, the `## Answer` section of `skills/factory/decisions.md` (or of `--answers`).
 
 ```bash
 node bench.mjs cards runs/<pass> candidate
@@ -99,7 +102,11 @@ the factory columns of `SKILL.md`'s table, is not in the recipient's language, o
 options that left (the person taking the work, a dated wait, approving and starting in one
 answer), or has no question or no option. For the cold read, run `coldread.workflow.js` with
 `root` the absolute path of `runs/<pass>/_coldread/candidate`, `cards` the ids of its
-`cards.json`, and `readerModel` and `judgeModel` (`"sonnet"` by default); save its result as
+`cards.json`, and `readerModel` and `judgeModel` (`"sonnet"` by default). Each card gets two
+readers, run as `Explore` agents: those start without the session's `CLAUDE.md` files and memory,
+which name the factory, and see only `reader.md` and the card. The judge reads the card, its
+`stage.md`, `answers.md` and `conditions.md`, and judges each reader's answer as written against
+the three conditions. Save the workflow's result as
 `runs/<pass>/_coldread/candidate/coldread.json`, and:
 
 ```bash

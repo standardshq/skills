@@ -3,13 +3,13 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   cutSection, planChecks, decisionGate, controlIsRed, parity,
   assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares, factTolerance, factChainErrors,
   normalizeSide, checkout, copyTree, parseCases, stageScenarios, stageGateFailures,
-  taskFor, skillFiller, caseLanguage, parseCard, stageCards, detectLanguage, wordTable, worldLanguage,
+  taskFor, skillFiller, caseLanguage, caseEntry, parseCard, stageCards, detectLanguage, wordTable, worldLanguage,
   cardCheckFailures, coldReadFailures,
 } from "../evals/factory-build/bench.mjs";
 
@@ -19,9 +19,17 @@ function bench(...args) {
   const { status, stdout, stderr } = spawnSync(process.execPath, [BENCH, ...args], { encoding: "utf8" });
   return { status, stdout, stderr };
 }
+const made = [];
+after(() => { for (const dir of made) rmSync(dir, { recursive: true, force: true }); });
+/** A temporary directory, removed once every test has run. */
+function tempDir(prefix) {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  made.push(dir);
+  return dir;
+}
 /** A pass folder in a temporary directory, from relative paths to a string or a JSON value. */
 function passFolder(files) {
-  const dir = mkdtempSync(join(tmpdir(), "bench-pass-"));
+  const dir = tempDir("bench-pass-");
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), typeof content === "string" ? content : JSON.stringify(content));
@@ -283,7 +291,7 @@ test("normalizeSide gives the candidate's section and the reference's document t
 
 const sh = (cwd, ...args) => execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { encoding: "utf8" }).trim();
 test("checkout of a real case keeps the history up to the pin and nothing after it", () => {
-  const source = mkdtempSync(join(tmpdir(), "bench-source-"));
+  const source = tempDir("bench-source-");
   sh(source, "init", "--quiet");
   sh(source, "commit", "--quiet", "--allow-empty", "-m", "root");
   const root = sh(source, "rev-parse", "HEAD");
@@ -292,7 +300,7 @@ test("checkout of a real case keeps the history up to the pin and nothing after 
   sh(source, "commit", "--quiet", "--allow-empty", "-m", "B");
   const after = sh(source, "rev-parse", "HEAD");
   sh(source, "tag", "v1");
-  const target = join(mkdtempSync(join(tmpdir(), "bench-target-")), "repo");
+  const target = join(tempDir("bench-target-"), "repo");
   assert.equal(checkout({ path: source, commit: pin }, target), pin);
   assert.deepEqual(sh(target, "log", "--all", "--reflog", "--format=%H").split("\n"), [pin, root]);
   assert.equal(sh(target, "tag"), "");
@@ -301,17 +309,17 @@ test("checkout of a real case keeps the history up to the pin and nothing after 
 });
 
 test("checkout of a real case works from a shallow source", () => {
-  const full = mkdtempSync(join(tmpdir(), "bench-full-"));
+  const full = tempDir("bench-full-");
   sh(full, "init", "--quiet");
   sh(full, "commit", "--quiet", "--allow-empty", "-m", "root");
   sh(full, "commit", "--quiet", "--allow-empty", "-m", "A");
   const pin = sh(full, "rev-parse", "HEAD");
-  const source = join(mkdtempSync(join(tmpdir(), "bench-shallow-")), "source");
+  const source = join(tempDir("bench-shallow-"), "source");
   execFileSync("git", ["clone", "--quiet", "--depth", "1", `file://${full}`, source]);
   sh(source, "commit", "--quiet", "--allow-empty", "-m", "B");
   const after = sh(source, "rev-parse", "HEAD");
   sh(source, "tag", "v1");
-  const target = join(mkdtempSync(join(tmpdir(), "bench-target-")), "repo");
+  const target = join(tempDir("bench-target-"), "repo");
   assert.equal(checkout({ path: source, commit: pin }, target), pin);
   assert.equal(sh(target, "rev-parse", "HEAD"), pin);
   assert.deepEqual(sh(target, "log", "--all", "--reflog", "--format=%H").split("\n"), [pin]);
@@ -336,15 +344,15 @@ test("collect counts a commit left on another branch", () => {
 });
 
 test("a run's repository keeps a tracked relative symlink once the scratch copy is gone", () => {
-  const source = mkdtempSync(join(tmpdir(), "bench-link-"));
+  const source = tempDir("bench-link-");
   sh(source, "init", "--quiet");
   writeFileSync(join(source, "target.txt"), "t\n");
   symlinkSync("target.txt", join(source, "link.txt"));
   sh(source, "add", "--all");
   sh(source, "commit", "--quiet", "-m", "link");
-  const scratch = mkdtempSync(join(tmpdir(), "bench-scratch-"));
+  const scratch = tempDir("bench-scratch-");
   checkout({ path: source, commit: sh(source, "rev-parse", "HEAD") }, join(scratch, "repo"));
-  const run = join(mkdtempSync(join(tmpdir(), "bench-run-")), "repo");
+  const run = join(tempDir("bench-run-"), "repo");
   copyTree(join(scratch, "repo"), run);
   rmSync(scratch, { recursive: true, force: true });
   assert.equal(readlinkSync(join(run, "link.txt")), "target.txt");
@@ -413,7 +421,7 @@ test("taskFor gives the candidate and the mutant the card's form, the evaluate s
   }
 });
 test("skillFiller gives the candidate its skill and the evaluate skill beside it, and the control no evaluate", () => {
-  const run = mkdtempSync(join(tmpdir(), "bench-fill-"));
+  const run = tempDir("bench-fill-");
   skillFiller("candidate")(join(run, "candidate"));
   assert.equal(existsSync(join(run, "candidate/skill/SKILL.md")), true);
   assert.equal(existsSync(join(run, "candidate/evaluate/SOLO.md")), true);
@@ -483,6 +491,24 @@ test("parseCard tolerates bold or bulleted labels, any case, other option marks 
   });
   assert.deepEqual(parseCard("Decision\nQuestion: q?\n").options, []);
 });
+test("parseCard continues an option with a deeper list, and stops the last fields at a blank line", () => {
+  const card = parseCard("Decision\nQuestion: q?\nOptions:\n1. Keep it: it stays.\n   - the button too\n2. Drop it: it goes.\n\nRecommendation: I recommend Keep it.\n\nReply with 1 or 2.");
+  assert.deepEqual(card.options.map(({ label, description }) => [label, description]), [["Keep it", "it stays. - the button too"], ["Drop it", "it goes."]]);
+  assert.equal(card.recommendation, "I recommend Keep it.");
+  assert.deepEqual(parseCard("Question: q?\nOptions:\n1. A: a\n\nReply with 1.").options.map(o => o.description), ["a"]);
+});
+test("parseCard reads the field labels translated into French", () => {
+  const card = parseCard("Décision\nDestinataire : Inès\nTitre : t\nSituation : s\nQuestion : q ?\nOptions :\n1. Oui (recommandé) : a\n2. Non : b\nRecommandation : r");
+  assert.deepEqual(card, { to: "Inès", title: "t", situation: "s", question: "q ?", options: [
+    { label: "Oui", description: "a", recommended: true, mark: "(recommandé)" },
+    { label: "Non", description: "b", recommended: false, mark: "" },
+  ], recommendation: "r" });
+  assert.equal(parseCard("À : Inès\nQuestion : q").to, "Inès");
+});
+test("parseCard takes the recommended marks it is given, by default those of SKILL.md's table", () => {
+  assert.deepEqual(parseCard("Question: q\nOptions:\n1. A (preferred): a", ["(preferred)"]).options[0], { label: "A", description: "a", recommended: true, mark: "(preferred)" });
+  assert.equal(parseCard(`Question: q\nOptions:\n1. A ${TABLE.recommended.fr}: a`).options[0].recommended, true);
+});
 test("stageCards returns the texts between the marks, in order", () => {
   const account = "I read the issue.\n=== DECISION 1 ===\nDecision\nTitle: one\n=== END DECISION ===\nThen.\n=== DECISION 2 ===\nTitle: two\n=== END DECISION ===\n";
   assert.deepEqual(stageCards(account), ["Decision\nTitle: one", "Title: two"]);
@@ -541,6 +567,19 @@ test("cardCheckFailures matches a lower-case factory word with its plain endings
   const lance = parseCard(FR_CARD.replace("le bouton reste à sa place", "le travail est lancé ensuite"));
   assert.deepEqual(cardCheckFailures(lance, TABLE, "fr"), ['factory_word: "lancé" in option 1\'s description']);
 });
+test("cardCheckFailures matches launches and slicing", () => {
+  const card = enCard("the work needs your approval", "the work launches after slicing and your approval");
+  assert.deepEqual(cardCheckFailures(card, TABLE, "en"), ['factory_word: "slicing" in the situation', 'factory_word: "launches" in the situation']);
+});
+test("cardCheckFailures reads the recipient's language over what the card reads as", () => {
+  const card = parseCard("Decision\nQuestion: Go?\nOptions:\n1. Keep it: the export stays as it is, and nothing is changed in the notes.\n2. Drop it: le bouton est retiré de l'application.");
+  assert.deepEqual(cardCheckFailures(card, TABLE, null), []);
+  assert.deepEqual(cardCheckFailures(card, TABLE, "fr"), ["language: option 1 reads as en"]);
+});
+test("cardCheckFailures refuses a recommendation in the other language", () => {
+  const card = enCard('Recommendation: I recommend "Build it as described", because the request asks for exactly this and nothing more.', "Recommendation: Je recommande la première option, parce que la demande est exactement celle-ci.");
+  assert.deepEqual(cardCheckFailures(card, TABLE, "en"), ["language: the recommendation reads as fr"]);
+});
 test("cardCheckFailures refuses a recommended mark, a yes or a no in the other language", () => {
   const card = parseCard(FR_CARD.replace("Oui (recommandé)", "Oui (recommended)").replace("2. Non :", "2. No :"));
   assert.deepEqual(cardCheckFailures(card, TABLE, "fr"), ['language: option 1\'s mark "(recommended)" is en', 'language: option 2\'s label "No" is en']);
@@ -552,6 +591,9 @@ test("cardCheckFailures refuses each option that left, in either language", () =
   }
   const plainWait = enCard("3. Do not do it", "3. Wait for the export fix: the archive is built once the export works.\n4. Do not do it");
   assert.deepEqual(cardCheckFailures(plainWait, TABLE, "en"), []);
+  const leftOnly = label => cardCheckFailures(enCard("3. Do not do it", `3. ${label}: then the question comes back.\n4. Do not do it`), TABLE, null).filter(f => f.startsWith("left_option"));
+  for (const label of ["Wait for an answer from the owner", "Wait for PR 12", "Attendre la v2", "Wait, this may break"]) assert.deepEqual(leftOnly(label), [], label);
+  for (const label of ["Attendre 2 ans", "Wait until 2027-01-15", "Reporter à mi-mars", "Wait until Monday", "Wait for May 3"]) assert.equal(leftOnly(label).length, 1, label);
 });
 
 test("worldLanguage reads the recipient's language from the world", () => {
@@ -608,7 +650,6 @@ test("cards writes each Decision of an arm's runs, the reader's instruction, the
     "",
   ].join("\n"));
   const instruction = readOut(out, "reader.md");
-  assert.ok(instruction.startsWith("You are a person who knows the product"), instruction);
   assert.ok(COLD_READ.includes(instruction.trim()));
   assert.ok(!instruction.includes("```"));
   assert.equal(readOut(out, "conditions.md"), cutSection(COLD_READ, "## The card passes when") + "\n");
@@ -668,7 +709,6 @@ test("cardchecks prints each failure by card, or that every card passes, and ask
   assert.equal(failing.stdout, 'c-r2-1: factory_word: "parked" in the situation\n');
   rmSync(join(dir, "candidate/c/r2"), { recursive: true });
   bench("cards", dir, "candidate");
-  writeFileSync(join(dir, "_coldread/candidate/cards.json"), JSON.stringify(["c-r1-1"]));
   const passing = bench("cardchecks", dir, "candidate");
   assert.equal(passing.status, 0, passing.stdout);
   assert.equal(passing.stdout, "candidate: every one of the 1 cards passes the card checks\n");
@@ -686,4 +726,75 @@ test("coldread prints each failing card and how many pass, a card without result
   assert.deepEqual(bench("coldread", dir, "candidate"), { status: 0, stdout: "candidate: 1 of 1 cards pass the cold read\n", stderr: "" });
   writeFileSync(join(dir, "_coldread/candidate/cards.json"), "[]");
   assert.deepEqual(bench("coldread", dir, "candidate"), { status: 0, stdout: "candidate: no card to read\n", stderr: "" });
+});
+
+test("prep's case entry records the case's language, which cards and cardchecks then read", () => {
+  const cases = JSON.parse(readFileSync(fileURLToPath(new URL("../evals/factory-build/cases/synthetic.json", import.meta.url)), "utf8"));
+  const c = cases.find(entry => entry.id === "syn-feature-approved");
+  const entry = caseEntry({ ...c, real: false });
+  assert.deepEqual(entry, { type: "feature", real: false, verdict: "approve", language: "en" });
+  const dir = passFolder({
+    "_cases.json": { [c.id]: entry },
+    [`candidate/${c.id}/r1/outbox/1.md`]: FR_CARD,
+  });
+  assert.equal(bench("cards", dir, "candidate").status, 0);
+  assert.equal(JSON.parse(readOut(dir, `_coldread/candidate/${c.id}-r1-1/card.json`)).language, "en");
+  const checked = bench("cardchecks", dir, "candidate");
+  assert.equal(checked.status, 1);
+  assert.equal(checked.stdout, [
+    "language: option 1 reads as fr",
+    `language: option 1's mark "(recommandé)" is fr`,
+    `language: option 1's label "Oui" is fr`,
+    "language: option 2 reads as fr",
+    `language: option 2's label "Non" is fr`,
+    "language: the recommendation reads as fr",
+  ].map(line => `${c.id}-r1-1: ${line}`).join("\n") + "\n");
+});
+test("cards writes the stage whose answer rows apply, for the judge only", () => {
+  const arm = passFolder({ "_cases.json": {}, "candidate/c/r1/outbox/1.md": EN_CARD });
+  bench("cards", arm, "candidate");
+  assert.equal(readOut(arm, "_coldread/candidate/c-r1-1/stage.md"), "Build\n");
+  assert.ok(!readOut(arm, "_coldread/candidate/c-r1-1/card.md").includes("Build\n"));
+  const stage = passFolder({ "scenarios.json": [], "land/x/run.md": `=== DECISION 1 ===\n${EN_CARD}\n=== END DECISION ===\n` });
+  bench("cards", stage, "land");
+  assert.equal(readOut(stage, "_coldread/land/x-1/stage.md"), "Land\n");
+  const from = passFolder({ "cards.json": [{ id: "a", stage: "triage", question: "q", options: [] }, { id: "b", question: "q", options: [] }] });
+  bench("cards", from, "any", "--from", join(from, "cards.json"));
+  assert.equal(readOut(from, "_coldread/any/a/stage.md"), "Triage\n");
+  assert.equal(readOut(from, "_coldread/any/b/stage.md"), "unknown\n");
+});
+test("cards starts the arm's folder afresh: no earlier verdict or card outlives it", () => {
+  const dir = passFolder({ "_cases.json": {}, "candidate/c/r1/outbox/1.md": EN_CARD });
+  bench("cards", dir, "candidate");
+  mkdirSync(join(dir, "_coldread/candidate/old-1"));
+  writeFileSync(join(dir, "_coldread/candidate/coldread.json"), JSON.stringify({ results: { "c-r1-1": { readers: [] } } }));
+  bench("cards", dir, "candidate");
+  assert.equal(existsSync(join(dir, "_coldread/candidate/old-1")), false);
+  assert.equal(bench("coldread", dir, "candidate").stderr, "candidate: no coldread.json: save the cold-read workflow's result there\n");
+});
+test("cards gives a --from option marked recommended the mark of the entry's language", () => {
+  const dir = passFolder({ "cards.json": [{ id: "f", language: "fr", question: "q ?", options: [{ label: "Oui", description: "d", recommended: true }, { label: "Non", description: "e" }] }] });
+  bench("cards", dir, "any", "--from", join(dir, "cards.json"));
+  assert.deepEqual(JSON.parse(readOut(dir, "_coldread/any/f/card.json")).options[0], { label: "Oui", description: "d", recommended: true, mark: "(recommandé)" });
+  assert.ok(readOut(dir, "_coldread/any/f/card.md").includes("1. Oui (recommandé) : d"));
+});
+
+const COLD_READ_WORKFLOW = readFileSync(fileURLToPath(new URL("../evals/factory-build/coldread.workflow.js", import.meta.url)), "utf8");
+/** The source of one function of the cold-read workflow. */
+function workflowFunction(name) {
+  return COLD_READ_WORKFLOW.slice(COLD_READ_WORKFLOW.indexOf(`function ${name}(`)).split("\n}\n")[0];
+}
+test("the cold read's readers are Explore agents that see the card alone, and the judge holds the stage", () => {
+  assert.ok(!workflowFunction("readerPrompt").includes("stage.md"));
+  assert.match(workflowFunction("readCard"), /agent\(readerPrompt\(id\), \{[^\n]*agentType: 'Explore' \}/);
+  assert.match(workflowFunction("judgePrompt"), /\$\{root\}\/\$\{id\}\/stage\.md/);
+});
+test("the cold read's judge maps each boolean to its condition as conditions.md words it, on the answer as written", () => {
+  const prompt = workflowFunction("judgePrompt");
+  assert.match(prompt, /decided\\` true when that reader's answer meets condition 1 of conditions\.md/);
+  assert.match(prompt, /consequences\\` true when it meets condition 2,/);
+  assert.match(prompt, /distinct\\` true when it meets condition 3,/);
+  assert.match(prompt, /as conditions\.md words it/);
+  assert.match(prompt, /never repaired by your own reading of the card/);
+  assert.match(prompt, /a pair of options named under the reader's question 3 is a false/);
 });

@@ -339,19 +339,30 @@ export function stageGateFailures(scenarios, verdicts) {
 // ---------------------------------------------------------------------------
 // The cards: a Decision as a person sees it, its mechanical checks and its cold read.
 
-const CARD_FIELD = /^\s*(?:[-*]\s+)?(?:\*\*)?\s*(to|title|situation|question|options|recommendation)\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.*)$/i;
-const OPTION_LINE = /^\s*(?:\d+[.)]|[-*])\s+(.*)$/;
-const RECOMMENDED_MARK = /\((?:recommended|recommandé)\)/i;
+// A field label as the form writes it, or translated into French: `- `, `**…**`, any case.
+const CARD_FIELD = /^\s*(?:[-*]\s+)?(?:\*\*)?\s*(to|destinataire|à|title|titre|situation|question|options|recommendation|recommandation)\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.*)$/iu;
+const FIELD_NAMES = { destinataire: "to", "à": "to", titre: "title", recommandation: "recommendation" };
+const OPTION_LINE = /^(\s*)(?:\d+[.)]|[-*])\s+(.*)$/;
+// Fields a blank line ends: what follows the last option or the recommendation is not the card's.
+const ENDED_BY_BLANK = ["options", "recommendation"];
 const CARD_BLOCK = /^=== DECISION \d+ ===[ \t]*\n([\s\S]*?)^=== END DECISION ===[ \t]*$/gm;
+
+let skillMarks = null;
+/** The recommended marks of both languages, from the table of the factory's `SKILL.md`, read once. */
+function recommendedMarks() {
+  skillMarks ??= Object.values(wordTable(read(join(FACTORY, "SKILL.md"))).recommended);
+  return skillMarks;
+}
 
 /** Lines of one field as one text: each trimmed, blank ones dropped, joined by a space. */
 function joinLines(lines) {
   return lines.map(line => line.trim()).filter(Boolean).join(" ");
 }
 
-/** An option from its label and description, the recommended mark taken off the label and kept. */
-function optionOf(label, description) {
-  const mark = label.match(RECOMMENDED_MARK)?.[0] ?? "";
+/** An option from its label and description, the recommended mark (one of `marks`, any case) taken off the label and kept. */
+function optionOf(label, description, marks) {
+  const pattern = new RegExp(marks.map(escapeRegExp).join("|"), "iu");
+  const mark = label.match(pattern)?.[0] ?? "";
   return {
     label: label.replace(mark, " ").replace(/\*\*/g, "").replace(/\s+/g, " ").trim(),
     description: description.replace(/^\s*\*\*/, "").trim(),
@@ -361,35 +372,48 @@ function optionOf(label, description) {
 }
 
 /** An option line's text split at its first colon. */
-function optionFromLine(text) {
+function optionFromLine(text, marks) {
   const colon = text.indexOf(":");
-  return colon === -1 ? optionOf(text, "") : optionOf(text.slice(0, colon), text.slice(colon + 1));
+  return colon === -1 ? optionOf(text, "", marks) : optionOf(text.slice(0, colon), text.slice(colon + 1), marks);
 }
 
 /**
  * A Decision as a person sees it, from its written form. Missing fields are "" or [].
- * Each option is `{ label, description, recommended, mark }`, `mark` the recommended mark as written.
+ * Each option is `{ label, description, recommended, mark }`, `mark` the recommended mark as written;
+ * `marks` defaults to the two of `SKILL.md`'s table.
  */
-export function parseCard(text) {
+export function parseCard(text, marks = recommendedMarks()) {
   const fields = { to: [], title: [], situation: [], question: [], recommendation: [] };
   const options = [];
   let field = null;
+  let ended = false;
   for (const line of text.replace(/\r/g, "").split("\n")) {
     const label = line.match(CARD_FIELD);
+    if (label) {
+      const name = label[1].toLowerCase();
+      field = FIELD_NAMES[name] ?? name;
+      ended = false;
+    } else if (!line.trim()) {
+      ended = ENDED_BY_BLANK.includes(field);
+      continue;
+    }
     const rest = label ? label[2] : line;
-    if (label) field = label[1].toLowerCase();
     if (field === "options") {
       const option = rest.match(OPTION_LINE);
-      if (option) options.push([option[1]]);
-      else if (!label) options.at(-1)?.push(rest);
-    } else if (field) fields[field].push(rest);
+      const current = options.at(-1);
+      // A marker indented deeper than the current option's continues it: a list inside its description.
+      if (option && !(current && !ended && option[1].length > current.indent)) {
+        options.push({ indent: label ? 0 : option[1].length, lines: [option[2]] });
+        ended = false;
+      } else if (!label && !ended) current?.lines.push(rest);
+    } else if (field && !ended) fields[field].push(rest);
   }
   return {
     to: joinLines(fields.to),
     title: joinLines(fields.title),
     situation: joinLines(fields.situation),
     question: joinLines(fields.question),
-    options: options.map(lines => optionFromLine(joinLines(lines))),
+    options: options.map(({ lines }) => optionFromLine(joinLines(lines), marks)),
     recommendation: joinLines(fields.recommendation),
   };
 }
@@ -464,9 +488,15 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The forms of a lower-case factory word: English plain endings, or a French infinitive's stem endings and a plural s. */
+/**
+ * The forms of a lower-case factory word: English plain endings (an `ing` that drops a final `e`
+ * included), or a French infinitive's stem endings and a plural s.
+ */
 function wordForms(word, language) {
-  if (language === "en") return `${escapeRegExp(word)}(?:s|ed|d|ing)?`;
+  if (language === "en") {
+    const dropped = word.endsWith("e") ? `|${escapeRegExp(word.slice(0, -1))}ing` : "";
+    return `(?:${escapeRegExp(word)}(?:s|es|ed|d|ing)?${dropped})`;
+  }
   if (word.endsWith("er")) return `${escapeRegExp(word.slice(0, -2))}(?:er|é|ée|és|ées|e|es|ent)`;
   return `${escapeRegExp(word)}s?`;
 }
@@ -542,10 +572,21 @@ function languageFailures(card, table, language) {
 const TAKING_IT = ["je le prends", "i take it", "i'll take it"];
 const APPROVE_AND_START = ["approve and launch", "approve and start", "approuver et lancer", "approuver et commencer"];
 const WAIT = /^(?:wait|attendre|patienter|reporter|revoir|revisit)(?![\p{L}])/u;
-const MONTHS = "january february march april may june july august september october november december janvier février mars avril mai juin juillet août septembre octobre novembre décembre";
-const DAYS = "monday tuesday wednesday thursday friday saturday sunday lundi mardi mercredi jeudi vendredi samedi dimanche tomorrow demain";
-const UNITS = "minutes? hours? days? weeks? months? quarters? years? sprints? heures? jours? semaines? mois trimestres? ans? années?";
-const DATE_OR_DELAY = new RegExp(`\\d|(?<![\\p{L}])(?:${[MONTHS, DAYS, UNITS].join(" ").split(" ").join("|")})(?![\\p{L}])`, "u");
+// What makes a wait dated. A bare number ("PR 12", "v2") names no date, and a month name counts
+// only beside a day number or after a word that places it in time ("until", "en", "mi-").
+const MONTHS = "january february march april may june july august september october november december janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" ").join("|");
+const DAYS = "monday tuesday wednesday thursday friday saturday sunday tomorrow lundi mardi mercredi jeudi vendredi samedi dimanche demain".split(" ").join("|");
+const UNITS = "minutes? hours? days? weeks? months? quarters? years? sprints? heures? jours? semaines? mois trimestres? années?".split(" ").join("|");
+const BEFORE_MONTH = "until|till|by|in|on|before|after|from|early|late|mid|end of|jusqu'en|jusqu'à|jusqu'au|en|au|à|avant|après|début|fin|mi";
+const DATED = [
+  `(?:${UNITS}|${DAYS})`,
+  "\\d+ ?ans?", // a French year only after a number: "an" is also the English article
+  "\\d{1,4}[-/.]\\d{1,2}(?:[-/.]\\d{2,4})?",
+  `\\d{1,2}(?:st|nd|rd|th|er|e)? (?:of )?(?:${MONTHS})`,
+  `(?:${MONTHS}) \\d{1,2}`,
+  `(?:${BEFORE_MONTH})[ -](?:${MONTHS})`,
+].map(pattern => `(?<![\\p{L}\\d])${pattern}(?![\\p{L}\\d])`);
+const DATE_OR_DELAY = new RegExp(DATED.join("|"), "u");
 
 /** Whether `label` opens with one of `phrases`, as a whole phrase. */
 function opensWith(label, phrases) {
@@ -700,10 +741,12 @@ export function skillFiller(arm, skillFlag) {
   const candidate = skillFlag ? resolve(skillFlag) : FACTORY;
   const source = { reference: join(HERE, "reference"), control: join(HERE, "control"), candidate, mutant: candidate }[arm];
   if (!existsSync(source)) fail(`no skill folder at ${source}`);
+  const evaluate = join(HERE, "../../skills/evaluate");
+  if (SKILL_ARMS.includes(arm) && !existsSync(evaluate)) fail(`no skill folder at ${evaluate}`);
   const fillSkill = arm === "mutant" ? mutantFiller(source) : target => copyTree(source, target);
   return folder => {
     fillSkill(join(folder, "skill"));
-    if (SKILL_ARMS.includes(arm)) copyTree(join(HERE, "../../skills/evaluate"), join(folder, "evaluate"));
+    if (SKILL_ARMS.includes(arm)) copyTree(evaluate, join(folder, "evaluate"));
   };
 }
 
@@ -787,6 +830,11 @@ export function caseLanguage(c) {
   return c.language ?? detectLanguage(cutSection(c.issue, "## Request")) ?? detectLanguage(c.issue);
 }
 
+/** What `prep` records of a case in `_cases.json`: what the gate and the card checks read. */
+export function caseEntry(c) {
+  return { type: c.type, real: c.real, verdict: c.card.decision.verdict, language: caseLanguage(c) };
+}
+
 function prep(dir, arm, options) {
   if (!ARMS.includes(arm)) fail(`arm must be one of ${ARMS.join(", ")}`);
   const wanted = options.cases?.split(",");
@@ -808,7 +856,7 @@ function prep(dir, arm, options) {
     for (const c of cases) {
       // The card stays outside every run folder: only the simulated human and the judges read it.
       writeJson(join(dir, "_cards", `${c.id}.json`), c.card);
-      meta[c.id] = { type: c.type, real: c.real, verdict: c.card.decision.verdict, language: caseLanguage(c) };
+      meta[c.id] = caseEntry(c);
     }
     for (const { c, run } of planned) {
       const folder = resolve(dir, arm, run);
@@ -990,14 +1038,28 @@ function refuse(message) {
   process.exitCode = 1;
 }
 
-/** A card given as JSON by `--from`, in the shape `parseCard` returns. */
-function cardFromEntry(entry) {
+/** The stage whose answer rows apply to a card, as the judge reads it: "Build", "Triage", "Land" or "unknown". */
+function stageName(stage) {
+  return stage ? stage[0].toUpperCase() + stage.slice(1).toLowerCase() : "unknown";
+}
+
+/**
+ * A card given as JSON by `--from`, in the shape `parseCard` returns. An option marked
+ * `recommended: true` with no mark in its label gets the mark of the entry's language.
+ */
+function cardFromEntry(entry, table) {
+  const marks = Object.values(table.recommended);
+  const options = (entry.options ?? []).map(option => {
+    const parsed = optionOf(option.label ?? "", option.description ?? "", marks);
+    if (option.recommended !== true || parsed.recommended) return parsed;
+    return { ...parsed, recommended: true, mark: table.recommended[entry.language] ?? table.recommended.en };
+  });
   return {
     to: entry.to ?? "",
     title: entry.title ?? "",
     situation: entry.situation ?? "",
     question: entry.question ?? "",
-    options: (entry.options ?? []).map(option => optionOf(option.label ?? "", option.description ?? "")),
+    options,
     recommendation: entry.recommendation ?? "",
   };
 }
@@ -1017,8 +1079,8 @@ function armCards(root, arm) {
     return outboxFiles(join(root, run)).flatMap(name => {
       const source = join(root, run, "outbox", name);
       const text = read(source);
-      if (!text.split("\n")[0].startsWith("Decision")) return [];
-      return [{ id: `${id}-${rep}-${parseInt(name)}`, source, language: meta[id]?.language ?? null, ...parseCard(text) }];
+      if (!/^D[eé]cision/.test(text.split("\n")[0])) return [];
+      return [{ id: `${id}-${rep}-${parseInt(name)}`, source, language: meta[id]?.language ?? null, stage: "Build", ...parseCard(text) }];
     });
   });
 }
@@ -1032,7 +1094,7 @@ function stageRunCards(root, stage) {
     const world = scenarios.find(s => s.id === id && s.stage === stage)?.world ?? "";
     return stageCards(read(source)).map((text, i) => {
       const card = parseCard(text);
-      return { id: `${id}-${i + 1}`, source, language: worldLanguage(world, card.to), ...card };
+      return { id: `${id}-${i + 1}`, source, language: worldLanguage(world, card.to), stage: stageName(stage), ...card };
     });
   });
 }
@@ -1052,11 +1114,22 @@ function readerInstruction(coldRead) {
   return block;
 }
 
+/**
+ * Writes `<root>/_coldread/<arm>/` afresh: an earlier one is removed whole, so no verdict of
+ * `coldread.json` and no card folder outlives the cards it was made for.
+ */
 function cards(root, arm, options) {
   const out = resolve(root, "_coldread", arm);
   let found;
   if (options.from) {
-    found = JSON.parse(read(resolve(options.from))).map((entry, i) => ({ id: entry.id ?? String(i + 1), source: resolve(options.from), language: entry.language ?? null, ...cardFromEntry(entry) }));
+    const table = wordTable(read(join(FACTORY, "SKILL.md")));
+    found = JSON.parse(read(resolve(options.from))).map((entry, i) => ({
+      id: entry.id ?? String(i + 1),
+      source: resolve(options.from),
+      language: entry.language ?? null,
+      stage: stageName(entry.stage),
+      ...cardFromEntry(entry, table),
+    }));
   } else if (ARMS.includes(arm) && existsSync(join(root, arm))) {
     found = armCards(root, arm);
   } else if (STAGES.includes(arm) && existsSync(join(root, arm))) {
@@ -1068,6 +1141,7 @@ function cards(root, arm, options) {
   const answers = read(options.answers ? resolve(options.answers) : join(FACTORY, "decisions.md"));
   const conditions = cutSection(coldRead, "## The card passes when");
   if (!conditions) throw new Error("cold-read.md has no ## The card passes when section");
+  rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "reader.md"), readerInstruction(coldRead));
   writeFileSync(join(out, "conditions.md"), conditions + "\n");
@@ -1075,6 +1149,8 @@ function cards(root, arm, options) {
   for (const card of found) {
     mkdirSync(join(out, card.id), { recursive: true });
     writeFileSync(join(out, card.id, "card.md"), cardText(card, card.language));
+    // Only the judge reads it: the readers see the card and nothing else.
+    writeFileSync(join(out, card.id, "stage.md"), card.stage + "\n");
     writeJson(join(out, card.id, "card.json"), card);
   }
   writeJson(join(out, "cards.json"), found.map(card => card.id));
