@@ -8,6 +8,8 @@
 //   node bench.mjs score   <dir>
 //   node bench.mjs gate    <dir> <arm>
 //   node bench.mjs control <dir>
+//   node bench.mjs stage-prep <dir>
+//   node bench.mjs stage-gate <dir>/use
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -245,12 +247,71 @@ export function normalizeSide(text) {
   return lines.map((line, i) => (fenced[i] || !headingLevel(line) ? line : "#".repeat(headingLevel(line) + shift) + line.slice(headingLevel(line)))).join("\n").trim();
 }
 
+const STAGES = ["intake", "triage", "build", "land", "watch"];
+const CASE_HEADING = /^## ([a-z]+): ([a-z0-9-]+)$/;
+const CASE_FIELDS = ["Request", "World", "Expected"];
+// A stage run writes one account, so the cards a Triage or Land run sends are written inside it.
+const CARD_STAGES = ["triage", "land"];
+const CARD_MARKS = "Write each Decision you send in full in your account, as the card the person sees, between a line `=== DECISION <n> ===` and a line `=== END DECISION ===`, numbered from 1 in the order sent.";
+
+/**
+ * The stage cases of `skills/factory/evals/cases.md`: each `## <stage>: <id>` holds a
+ * `**Request.**`, a `**World.**` and an `**Expected.**` list. Throws on a malformed case.
+ */
+export function parseCases(markdown) {
+  const blocks = markdown.split(/^(?=## )/m).filter(block => block.startsWith("## "));
+  const cases = blocks.map(block => {
+    const [heading, ...rest] = block.split("\n");
+    const match = heading.trim().match(CASE_HEADING);
+    if (!match || !STAGES.includes(match[1])) throw new Error(`not a stage case heading: ${heading}`);
+    const [, stage, id] = match;
+    const body = rest.join("\n");
+    const starts = CASE_FIELDS.map(field => {
+      const at = body.search(new RegExp(`^\\*\\*${field}\\.\\*\\*`, "m"));
+      if (at < 0) throw new Error(`${stage}: ${id} has no **${field}.** section`);
+      return at;
+    });
+    if (!(starts[0] < starts[1] && starts[1] < starts[2])) throw new Error(`${stage}: ${id} must hold Request, World and Expected in that order`);
+    const field = i => body.slice(starts[i] + `**${CASE_FIELDS[i]}.**`.length, starts[i + 1]).trim();
+    const expected = field(2).split("\n").filter(line => line.startsWith("- ")).map(line => line.slice(2).trim());
+    if (!expected.length) throw new Error(`${stage}: ${id} has no expected outcome`);
+    return { id, stage, request: field(0), world: field(1), expected };
+  });
+  const ids = cases.map(c => c.id);
+  const repeated = ids.filter((id, i) => ids.indexOf(id) !== i);
+  if (repeated.length) throw new Error(`case id used twice: ${repeated.join(", ")}`);
+  return cases;
+}
+
+/** The in-use scenarios of the stage cases, a Triage or Land request told where to write its cards. */
+export function stageScenarios(cases) {
+  return cases.map(({ id, stage, request, world, expected }) => ({
+    id,
+    stage,
+    world,
+    request: CARD_STAGES.includes(stage) ? `${request}\n\n${CARD_MARKS}` : request,
+    expected,
+  }));
+}
+
+/** One line per scenario that fails the gate: no verdict, a verdict of the wrong length, or an outcome answered n. */
+export function stageGateFailures(scenarios, verdicts) {
+  return scenarios.flatMap(({ id, stage, expected }) => {
+    const key = `${stage}/${id}`;
+    const bits = verdicts[key];
+    if (bits === undefined) return [`${key}: no verdict`];
+    if (bits.length !== expected.length) return [`${key}: ${bits.length} verdicts for ${expected.length} expected outcomes`];
+    const no = [...bits].flatMap((bit, i) => (bit === "y" ? [] : [i]));
+    return no.length ? [`${key}: answered n at ${no.join(", ")}`] : [];
+  });
+}
+
 // ---------------------------------------------------------------------------
 // The CLI: file-system and git plumbing around the functions above.
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ARMS = ["reference", "candidate", "control", "mutant"];
-const USAGE = "usage: node bench.mjs prep <dir> <arm> [--reps <n>] [--cases <id,…>] [--skill <folder>] | collect <dir> <arm> | pairs <dir> <armA> <armB> | score <dir> | gate <dir> <arm> | control <dir>";
+const USAGE = "usage: node bench.mjs prep <dir> <arm> [--reps <n>] [--cases <id,…>] [--skill <folder>] | collect <dir> <arm> | pairs <dir> <armA> <armB> | score <dir> | gate <dir> <arm> | control <dir> | stage-prep <dir> | stage-gate <dir>/use";
 
 /** Copies a folder as it is: a relative symlink stays relative. */
 export function copyTree(from, to) {
@@ -569,6 +630,33 @@ function control(dir) {
   if (!red) process.exitCode = 1;
 }
 
+/**
+ * Writes `<dir>/use/scenarios.json` from the stage cases and, per case, the text its stage's
+ * routine reads (`SKILL.md` and the stage file) as `<dir>/<stage>/<id>/answer.md`, where
+ * `evals/writing-skills/agents.mjs use-prep` looks for the skill to run.
+ */
+function stagePrep(dir) {
+  const skill = join(HERE, "../../skills/factory");
+  const scenariosPath = join(dir, "use/scenarios.json");
+  if (existsSync(scenariosPath)) fail(`${scenariosPath} exists: prepare into a new folder`);
+  const cases = parseCases(read(join(skill, "evals/cases.md")));
+  const contract = read(join(skill, "SKILL.md"));
+  for (const { stage, id } of cases) {
+    mkdirSync(join(dir, stage, id), { recursive: true });
+    writeFileSync(join(dir, stage, id, "answer.md"), `=== FILE: SKILL.md ===\n${contract}\n=== FILE: ${stage}.md ===\n${read(join(skill, `${stage}.md`))}`);
+  }
+  writeJson(scenariosPath, stageScenarios(cases));
+  console.log(`${cases.length} stage cases written to ${scenariosPath}`);
+}
+
+function stageGate(useDir) {
+  const scenarios = readJson(join(useDir, "scenarios.json"));
+  if (!scenarios) fail(`no scenarios.json in ${useDir}: run stage-prep first`);
+  const failures = stageGateFailures(scenarios, readVerdicts(useDir));
+  console.log(failures.length ? failures.join("\n") : `every one of the ${scenarios.length} stage cases passes`);
+  if (failures.length) process.exitCode = 1;
+}
+
 function main(argv) {
   const { positionals, values } = parseArgs({
     args: argv,
@@ -583,6 +671,8 @@ function main(argv) {
     score: () => score(dir),
     gate: () => gate(dir, rest[0]),
     control: () => control(dir),
+    "stage-prep": () => stagePrep(dir),
+    "stage-gate": () => stageGate(dir),
   };
   if (!steps[step] || !dir) fail(USAGE);
   steps[step]();

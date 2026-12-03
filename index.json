@@ -24,6 +24,10 @@
     "description": "Build stage. Use when the Build routine is woken or launched on an In progress issue, or on a push to the draft pull request it opened, and turns the issue into a pull request on a green gate, or into a Decision that names what is missing."
   },
   {
+    "name": "factory",
+    "description": "Use when running a factory routine (intake, triage, build, land or watch), or a sitting that clears Paused issues. Holds the contract every run follows and sends each stage to its own file."
+  },
+  {
     "name": "implement",
     "description": "Implement a piece of work based on a spec or set of tickets."
   },

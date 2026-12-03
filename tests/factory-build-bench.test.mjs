@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   cutSection, planChecks, decisionGate, controlIsRed, parity,
   assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares, factTolerance, factChainErrors,
-  normalizeSide, checkout, copyTree,
+  normalizeSide, checkout, copyTree, parseCases, stageScenarios, stageGateFailures,
 } from "../evals/factory-build/bench.mjs";
 
 const BENCH = fileURLToPath(new URL("../evals/factory-build/bench.mjs", import.meta.url));
@@ -341,4 +341,44 @@ test("a run's repository keeps a tracked relative symlink once the scratch copy 
   rmSync(scratch, { recursive: true, force: true });
   assert.equal(readlinkSync(join(run, "link.txt")), "target.txt");
   assert.equal(sh(run, "status", "--porcelain"), "");
+});
+
+test("parseCases reads a stage case and its expected outcomes", () => {
+  const md = "## intake: asker-cannot-read\n**Request.** r\n**World.** w\n**Expected.**\n- one\n- two\n";
+  assert.deepEqual(parseCases(md), [{ id: "asker-cannot-read", stage: "intake", request: "r", world: "w", expected: ["one", "two"] }]);
+});
+
+test("parseCases fails loudly on a case missing a section", () => {
+  const md = "## land: no-world\n**Request.** r\n**Expected.**\n- one\n";
+  assert.throws(() => parseCases(md), /land: no-world has no \*\*World\.\*\* section/);
+});
+
+test("the stage cases hold three cases and a near-miss per stage, five to seven outcomes each", () => {
+  const cases = parseCases(readFileSync(fileURLToPath(new URL("../skills/factory/evals/cases.md", import.meta.url)), "utf8"));
+  const perStage = Object.fromEntries(["intake", "triage", "build", "land", "watch"].map(stage => [stage, cases.filter(c => c.stage === stage).length]));
+  assert.deepEqual(perStage, { intake: 4, triage: 4, build: 4, land: 4, watch: 4 });
+  assert.deepEqual(cases.filter(c => c.expected.length < 5 || c.expected.length > 7).map(c => c.id), []);
+});
+
+test("stageScenarios tells a Triage or Land run, and no other, where to write its cards", () => {
+  const cases = ["intake", "triage", "land"].map(stage => ({ id: stage, stage, request: "r", world: "w", expected: ["e"] }));
+  const [intake, triage, land] = stageScenarios(cases);
+  assert.deepEqual(intake, { id: "intake", stage: "intake", world: "w", request: "r", expected: ["e"] });
+  for (const scenario of [triage, land]) {
+    assert.match(scenario.request, /^r\n\n.*`=== DECISION <n> ===`.*`=== END DECISION ===`/);
+  }
+});
+
+test("stageGateFailures names an outcome answered n, a missing verdict and a verdict of the wrong length", () => {
+  const scenarios = [
+    { id: "a", stage: "land", expected: ["1", "2", "3"] },
+    { id: "b", stage: "land", expected: ["1", "2"] },
+    { id: "c", stage: "watch", expected: ["1", "2"] },
+  ];
+  assert.deepEqual(stageGateFailures(scenarios, { "land/a": "ynn", "land/b": "yyy" }), [
+    "land/a: answered n at 1, 2",
+    "land/b: 3 verdicts for 2 expected outcomes",
+    "watch/c: no verdict",
+  ]);
+  assert.deepEqual(stageGateFailures(scenarios, { "land/a": "yyy", "land/b": "yy", "watch/c": "yy" }), []);
 });
