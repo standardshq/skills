@@ -94,15 +94,16 @@ Seven rules, for a person who reads it cold, perhaps weeks later, with no em das
 2. **Each option is a sentence that says its consequence**: what you get, then what happens next
    (who does what, when, what is not done), and its cost where it has one (a size, a path a person
    must approve, a breaking change). One option per outcome a person could really want, each
-   producing something the others do not. Only two outcomes: the table's yes and no, each with its
-   consequence, and nothing beside them (an approval has more: changing it, giving it up). The
-   recommended option comes first, marked recommended; the recommendation comes from the
-   evidence, never a fresh opinion.
+   producing something the others do not: no cap on their number, and no filler. Only two
+   outcomes: the table's yes and no, each with its consequence, and nothing beside them (an
+   approval has more: changing it, giving it up). The recommended option comes first, marked
+   recommended; the recommendation comes from the evidence, never a fresh opinion.
 3. **Everyday words only.** A card writes the two right-hand columns of the table: the factory's
    own words stay in the issue and its rows.
 4. **One exit, with one fixed text.** Triage's Decisions and Build's feature Decision offer it,
-   since giving up is plausible there; others only when it is a real outcome. A person who wants
-   to take the work, or to wait, says so in their own words (`decisions.md` § Answer).
+   since giving up is plausible there; others only when it is a real outcome. No card offers the
+   person taking the work, a dated wait, or approving and starting it in one answer: a person who
+   wants one says so in their own words (`decisions.md` § Answer).
 5. **One language: the recipient's.** Everything the card shows (title, question, situation, every
    option's label and description, the recommended mark and the recommendation) is written in the
    language the recipient writes in: read it from their answers to earlier Decisions and their
@@ -123,14 +124,13 @@ A card never shows the factory columns; it writes the right-hand ones, `<placeho
 
 | Rule | Factory word, English | Factory word, French | On a card, English | On a card, French |
 |---|---|---|---|---|
-| 3 | park | parquer | set aside until <when> | mettre de côté jusqu'à <quand> |
+| 3 | park | parquer | set aside | mise de côté |
 | 3 | slice | tranche | a first part, delivered alone: <what> | une première partie, livrée seule : <quoi> |
 | 3 | launch | lancer | start the work | commencer le travail |
 | 3 | design | design | how it will look and work | à quoi cela ressemblera et comment cela marchera |
 | 3 | Build | Build | the agent that writes the code | l'agent qui écrit le code |
 | 3 | Land | Land | the agent that reviews the pull request | l'agent qui relit la pull request |
 | 3 | checkpoint | checkpoint | this question | cette question |
-| 3 | slot | slot | a time set aside to do it | un moment prévu pour le faire |
 | 3 | ruling | ruling | the answer given | la réponse donnée |
 | 1, situation | | | Today: <what the product does now> | Aujourd'hui : <ce que fait le produit> |
 | 1, situation | | | What blocks it: <why work stopped> | Ce qui bloque : <pourquoi le travail s'arrête> |
