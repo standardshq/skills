@@ -47,13 +47,15 @@ if (step === 'prep') {
     });
   }
 } else if (step === 'score') {
+  const rep = rest[0] ?? '0';
+  if (!/^\d+$/.test(rep)) { console.error(`score: the repetition must be a non-negative integer, got "${rep}"`); process.exit(2); }
   const rows = [];
   for (const id of readdirSync(dir).sort()) {
     const answer = join(dir, id, 'answer.md'), verdict = join(dir, id, 'verdict.json'), meta = join(dir, id, 'case.json');
     if (!existsSync(meta)) continue;
     if (!existsSync(answer) || !existsSync(verdict)) { console.error(`missing files for ${id}`); continue; }
     const c = JSON.parse(read(meta));
-    rows.push({ prompt_id: id, rep: Number(rest[0] ?? 0), tags: c.tags, ...score(c, read(answer), parseJudge(read(verdict))) });
+    rows.push({ prompt_id: id, rep: Number(rep), tags: c.tags, ...score(c, read(answer), parseJudge(read(verdict))) });
   }
   writeFileSync(join(dir, 'results.jsonl'), rows.map(row => JSON.stringify(row)).join('\n') + '\n');
   const cell = value => (value === null ? ' -  ' : value.toFixed(2));

@@ -105,18 +105,36 @@ export const CHECKS = {
   },
 };
 
-/** Run every check on a parsed answer. Returns { passed, failed: {id: reason}, score }. */
-export function runChecks(files, clientTokens = []) {
-  const skill = files['SKILL.md'] ?? '';
-  const fm = splitFrontmatter(skill);
-  const body = fm ? fm.body : skill;
+// The checks that read a body: on an answer of several files they run on each file. The
+// others read the frontmatter or the whole answer and run once, on SKILL.md.
+const BODY_CHECKS = new Set(['single_h1_first', 'headings_shape', 'no_generic_heading', 'no_self_description', 'typography', 'done_when', 'wrap_100', 'english', 'no_long_code_in_body']);
+
+function context(text, all, tokens) {
+  const fm = splitFrontmatter(text);
+  const body = fm ? fm.body : text;
   const proseList = proseLines(body);
-  const ctx = { fm, body, proseList, prose: proseList.join('\n'), all: Object.values(files).join('\n'), tokens: clientTokens };
+  return { fm, body, proseList, prose: proseList.join('\n'), all, tokens };
+}
+
+/**
+ * Run every check on a parsed answer. Returns { passed, failed: {id: reason}, score }.
+ * A file other than SKILL.md is graded by the body checks alone, a failure of which is
+ * keyed `<id>@<path>`; the score is over every check run.
+ */
+export function runChecks(files, clientTokens = []) {
+  const all = Object.values(files).join('\n');
   const failed = {};
-  for (const [id, check] of Object.entries(CHECKS)) {
-    const result = check(ctx);
-    if (result !== true) failed[id] = String(result);
+  const run = (checks, ctx, suffix = '') => {
+    for (const [id, check] of checks) {
+      const result = check(ctx);
+      if (result !== true) failed[id + suffix] = String(result);
+    }
+    return checks.length;
+  };
+  const entries = Object.entries(CHECKS);
+  let total = run(entries, context(files['SKILL.md'] ?? '', all, clientTokens));
+  for (const [path, text] of Object.entries(files)) {
+    if (path !== 'SKILL.md') total += run(entries.filter(([id]) => BODY_CHECKS.has(id)), context(text, all, clientTokens), `@${path}`);
   }
-  const total = Object.keys(CHECKS).length;
   return { failed, score: (total - Object.keys(failed).length) / total };
 }

@@ -58,7 +58,9 @@ standard error of their difference, from each side's sample variance), and exits
 candidate's mean is no lower than the replaced mean minus `se`. A side measured once has no
 variance: it counts as 0, so the margin comes from the other side alone. A root with no `r*`
 folder, a repetition with no row or a row with no numeric score fails with a message rather
-than counting as zero.
+than counting as zero, and so does a repetition that does not hold the same case ids as the
+first. On an answer of several files the body checks run on each file (a failure is keyed
+`<check>@<file>`) and the mechanical score is over every check run.
 
 ## Reading a result
 

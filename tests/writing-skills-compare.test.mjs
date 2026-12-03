@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runChecks } from "../evals/writing-skills/checks.mjs";
 import { houseParity, repetitionMeans } from "../evals/writing-skills/prompts.mjs";
 
 test("houseParity passes within one standard error of the difference and fails below it", () => {
@@ -60,4 +61,37 @@ test("proof grades a.md+b.md as one case named after the folder and the second f
   execFileSync("node", [AGENTS, "proof", out, `${join(skill, "factory", "SKILL.md")}+${join(skill, "factory", "intake.md")}`]);
   assert.equal(readFileSync(join(out, "factory-intake", "answer.md"), "utf8"),
     "=== FILE: SKILL.md ===\n---\nname: factory\n---\nRoute.\n=== FILE: intake.md ===\nTurn messages into issues.\n");
+});
+
+const SKILL = "---\nname: filing-notes\ndescription: Files notes. You can use it.\n---\n# Filing notes\n\nDon't file twice — ever!\n\n## Steps\n\nPut the note in the folder.\n";
+
+test("runChecks grades a one-file answer exactly as before the second file was graded", () => {
+  const { failed, score } = runChecks({ "SKILL.md": SKILL }, ["Acme"]);
+  assert.deepEqual(Object.keys(failed), ["description_use_when", "description_triggers_early", "typography", "done_when"]);
+  assert.equal(score, 14 / 18);
+});
+
+test("runChecks runs the body checks on every file and counts them in the score", () => {
+  const stage = "# Intake\n\nTurn messages into issues.\n\n*Done when* each message is an issue.\n";
+  const clean = runChecks({ "SKILL.md": SKILL, "intake.md": stage });
+  assert.equal(Object.keys(clean.failed).some((id) => id.includes("@")), false);
+  assert.equal(clean.score, (27 - 4) / 27);
+  const broken = runChecks({ "SKILL.md": SKILL, "intake.md": `${stage}\n${"word ".repeat(30)}\n` });
+  assert.match(broken.failed["wrap_100@intake.md"], /over 100 columns/);
+  assert.ok(broken.score < clean.score);
+});
+
+test("compare refuses repetitions that do not hold the same cases", () => {
+  const row = (prompt_id) => ({ prompt_id, grade: { score: 0.8 } });
+  assert.throws(() => repetitionMeans({ r1: [row("a"), row("b")], r2: [row("a")] }), /r2 does not hold the cases of r1: missing b, extra -/);
+  assert.throws(() => repetitionMeans({ r1: [row("a")], r2: [row("a"), row("c")] }), /extra c/);
+});
+
+test("score refuses a repetition that is not a non-negative integer", () => {
+  const dir = mkdtempSync(join(tmpdir(), "score-"));
+  for (const rep of ["abc", "-1", "1.5"]) {
+    const run = spawnSync("node", [AGENTS, "score", dir, rep], { encoding: "utf8" });
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /non-negative integer/);
+  }
 });
