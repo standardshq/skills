@@ -58,3 +58,8 @@ test("parity counts a run that wrote nothing as a loss", () => {
   assert.equal(result.share.toFixed(3), "0.467");
   assert.equal(result.pass, false);
 });
+test("parity does not pass a run that produced nothing", () => {
+  const result = parity({ pairs: [], candidateFidelity: [], referenceFidelity: [], candidateChecks: [] });
+  assert.equal(result.pass, false);
+  assert.deepEqual(result.reasons, ["share", "fidelity", "checks"]);
+});

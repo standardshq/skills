@@ -74,8 +74,8 @@ export function parity({ pairs, candidateFidelity, referenceFidelity, candidateC
   const share = pairs.filter(p => p === "candidate" || p === "tie").length / pairs.length;
   const floor = mean(referenceFidelity) - standardError(referenceFidelity);
   const reasons = [];
-  if (share < 0.5) reasons.push("share");
-  if (mean(candidateFidelity) < floor) reasons.push("fidelity");
-  if (!candidateChecks.every(Boolean)) reasons.push("checks");
+  if (!(share >= 0.5)) reasons.push("share");
+  if (!(mean(candidateFidelity) >= floor)) reasons.push("fidelity");
+  if (candidateChecks.length === 0 || !candidateChecks.every(Boolean)) reasons.push("checks");
   return { share, floor, pass: reasons.length === 0, reasons };
 }
