@@ -214,8 +214,9 @@ A run decides what the spec, the plan and the code can settle, and writes each c
   change that: an acceptance criterion the code cannot meet as written, a dependency that is
   absent, two criteria that contradict, a spec still blocked at its third trial. `Reason:` names
   what is missing and `Evidence:` what you checked; the options are each change that would free
-  the work, and the exit. A criterion or a test's expectation changes only on that person's
-  ruling.
+  the work, and the exit. An acceptance criterion, or the expectation of a test the repository
+  already held before this run, changes only on that person's ruling. An assertion the plan
+  wrote is another object: `plan.md` § Assertions come from acceptance.
 
 Work that fails for any other reason (a red no fix round turned green, a tool that broke) ends
 the run on an `attempt` row, counted as `SKILL.md` § Three tries says.

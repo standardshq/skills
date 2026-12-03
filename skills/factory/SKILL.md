@@ -48,7 +48,7 @@ A **neighbour** is another live run of the factory; two on one piece of work is 
   (other than Build's own draft for it, which a resuming Build run continues), a newer
   `checkpoint` row, or a status your stage does not own means a neighbour got there first. Write
   nothing more on it and end; say so in your report.
-- **A PR's `factory:` labels** say where it stands (§ Pull requests): read first, set as you work.
+- **A PR's `factory:` labels** (§ Pull requests): read them before taking it, set them as you work.
 - **Watch sees every run**: it launches the owner on work no live run is on, relaunches a run that
   died, and tells a person when a stage stops. A stage run never launches another routine.
 - **Two hours of work** end a Triage run as a failure (`timeout`), and a Build run that ticked no
