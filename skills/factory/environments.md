@@ -82,7 +82,7 @@ a repository declares. Add to it only what cannot be installed on each run (a se
 or a database) or takes too long.
 
 **Links** are off by default. Ask the person, per repository, whether runs may publish the running
-app; on yes, write `links: on` under the `## Factory` section of that repository's AGENTS.md.
+app; on yes, write `links: on` under the `## Factory` section of that repository's `AGENTS.md`.
 
 **The demo** is off by default too. A person who asks to see each landed change adds `demo: <Slack
 channel id>` to the same section, and invites the Standards app to that channel when it is private.

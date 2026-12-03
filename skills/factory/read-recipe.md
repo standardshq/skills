@@ -10,7 +10,7 @@ that took no issue.
 2. **`body`**, section by section, then `context`.
 3. **The project:** `project`, then its `context` and `maintainers`, walking up to the root. When your
    stage acts on a repository, read its facts (`SKILL.md` § Repository facts) and its own agent rules
-   (AGENTS.md, CLAUDE.md, `.cursor/rules`) at run time; leave them out of the issue.
+   (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules`) at run time; leave them out of the issue.
 4. **Its route:** the newest `screening` row: its `Verdict:`, its `Size:`, its `Launch:`.
    **The last checkpoint:** the newest `checkpoint` row, and whether its Decision is open, answered or
    expired.

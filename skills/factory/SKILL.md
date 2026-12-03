@@ -14,11 +14,10 @@ method; this contract owns state, and wins when they disagree on it.
 |---|---|---|---|---|---|
 | Reads first | `intake.md` | `triage.md` | `build.md` | `land.md` | `watch.md` |
 
-Then, while you work: `read-recipe.md` to read the issue you took; `workflow.md` before you list
-a pipe or move a status (statuses and their movers live there only: follow it as edited);
-`environments.md` when a tool, a path or a routine's runs are concerned; `timeline-kinds.md`
-before you write a row. A file this skill points at that is missing is a refusal (§ Refusals),
-`Rule: environment_broken`, naming the file.
+Then `read-recipe.md` to read the issue you took; `workflow.md` before you list a pipe or move a
+status (statuses and their movers live there only: follow it as edited); `environments.md` for a
+tool, a path or a routine's runs; `timeline-kinds.md` before you write a row. A file this skill
+points at that is missing is a refusal (§ Refusals), `Rule: environment_broken`, naming it.
 
 ## One wake, one piece of work
 
@@ -53,8 +52,9 @@ A **neighbour** is another live run of the factory; two on one piece of work is 
   taking it, and set them as you work.
 - **Watch sees every run**: it launches the owner on work no live run is on, relaunches a run that
   died, and tells a person when a stage stops. A stage run never launches another routine.
-- **Two hours of work** ends a Build or Triage run as a failure (`timeout`); Land hands over
-  instead (`land.md` § Waiting for checks).
+- **Two hours of work** end a Triage run as a failure (`timeout`), and a Build run that ticked no
+  task of its plan in that time. A Build run still ticking tasks goes on; one that dies resumes at
+  the first unticked task. Land hands over instead (`land.md` § Waiting for checks).
 - **Two neighbours on one piece of work**: the one that noticed writes `Rule: two_runs`, and ends.
 
 ## Every run ends on a row
@@ -86,7 +86,7 @@ in a vendored file of this skill included, means that Decision.
 
 ### The card
 
-The person reads it cold, perhaps weeks later, with no em dash. Seven rules:
+Seven rules, for a person who reads it cold, perhaps weeks later, with no em dash:
 
 1. **One card, one choice, in one fixed shape**, written with the table below: the situation in
    its two openings, the question as the choice itself, the recommendation in its sentence, and a
@@ -258,9 +258,9 @@ it ends, so the next run starts from it.
   pull request the factory wrote, since Build pushes as the person it acts for. Only the run that
   opened the PR writes it.
 
-**Labels** say where a pull request stands, to people, to Watch and to every neighbour. Set them
-with `gh pr edit -R <owner/repo> <N> --add-label … --remove-label …`, creating a missing one with
-`gh label create`. A label is the state a glance reads; the ledger stays the timeline.
+**Labels** are the state a glance reads, for people, Watch and every neighbour; the ledger stays
+the timeline. Set them with `gh pr edit -R <owner/repo> <N> --add-label … --remove-label …`,
+creating a missing one with `gh label create`.
 
 | Label | Means | Set by | Removed by |
 |---|---|---|---|
