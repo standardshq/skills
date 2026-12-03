@@ -20,11 +20,14 @@ the Standards repository, § The bench.
 | `bench.mjs` | the scoring functions, and the CLI that prepares runs and scores what they wrote |
 | `arm.workflow.js` | the Claude Code workflow that runs one arm: worker turns per run, a simulated human answering from the card |
 | `judge.workflow.js` | the workflow that judges: one pairwise judge per pair, one fact judge per run |
+| `coldread.workflow.js` | the cold read: two fresh readers per card, one judge holding the skill's answer table |
 
 The arms: `reference`, `candidate` (`--skill`, `../../skills/factory` by default), `control`
 (the eight steps alone, which the reference must beat for the bench to discriminate) and
 `mutant` (the candidate with the Decision paragraph of `build.md` cut out, which the gate must
-catch).
+catch). The candidate and the mutant also get `skills/evaluate` as `evaluate/` beside `skill/`,
+the card's written form below, and the rule that a run with no subagent tool does a subagent's
+work itself; the reference and control texts are pinned by a test, since runs made with them exist.
 
 A case's card (the person's need, non-goals, anti-goals, traps, facts, answers and Decision)
 goes to `<dir>/_cards/`, outside every run folder: only the simulated human and the judges
@@ -59,6 +62,53 @@ before its Decision, sends none, or commits after a refusal. To check the bench 
 same pass with `control` in place of `candidate` and `node bench.mjs control runs/<pass>`
 (exits 1 unless the reference wins more than half the pairs), and `mutant` through `gate`,
 which must fail.
+
+## The cards
+
+A run writes each Decision as the card a person sees, in one form: an arm's `outbox/<n>.md`, and
+what a Triage or Land stage run writes between `=== DECISION <n> ===` and `=== END DECISION ===`.
+
+```
+Decision
+To: <recipient>
+Title: <title>
+Situation: <situation>
+Question: <question>
+Options:
+1. <label>: <description>
+2. <label>: <description>
+Recommendation: <recommendation>
+```
+
+The recipient's language comes from the case: `prep` records it in `_cases.json`, the case's own
+`language` or else the one its issue's `## Request` reads in; for a stage run, the scenario's
+world names it (`writes in English` or `writes in French`, the one in the sentence naming the
+card's `To:` when there are several). `cards` gathers every Decision of an arm, or of a stage
+(`<root>` is then the stage run's `use` folder), or of a `--from <cards.json>` list, into
+`<root>/_coldread/<arm>/`: per card `card.md` (what a person sees, nothing else) and `card.json`,
+then `cards.json` (the ids), `reader.md` and `conditions.md` from `skills/factory/cold-read.md`,
+and `answers.md`, the `## Answer` section of `skills/factory/decisions.md` (or of `--answers`).
+
+```bash
+node bench.mjs cards runs/<pass> candidate
+node bench.mjs cardchecks runs/<pass> candidate
+```
+
+`cardchecks` exits 1 on any card that offers a yes or a no beside other options, shows a word of
+the factory columns of `SKILL.md`'s table, is not in the recipient's language, offers one of the
+options that left (the person taking the work, a dated wait, approving and starting in one
+answer), or has no question or no option. For the cold read, run `coldread.workflow.js` with
+`root` the absolute path of `runs/<pass>/_coldread/candidate`, `cards` the ids of its
+`cards.json`, and `readerModel` and `judgeModel` (`"sonnet"` by default); save its result as
+`runs/<pass>/_coldread/candidate/coldread.json`, and:
+
+```bash
+node bench.mjs coldread runs/<pass> candidate
+```
+
+`coldread` exits 1 unless both readers of every card say what is decided, say for every option
+what happens next as the answer table does, and tell every option apart. A card with no result
+fails.
 
 ## Reading a result
 
