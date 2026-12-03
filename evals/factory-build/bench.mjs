@@ -9,7 +9,7 @@
 //   node bench.mjs gate    <dir> <arm>
 //   node bench.mjs control <dir>
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -19,30 +19,35 @@ const ASSERTION = /assert|expect\(|toBe|toEqual|should/;
 const FENCED_BLOCK = /```[^\n]*\n([\s\S]*?)```/g;
 const PATH_LINE = /^- (Create|Modify|Test): `?([^`\s]+?)`?(?::\d+(?:-\d+)?)?`?\s*$/gm;
 
+/** For each line, whether it is a fence marker or inside a fenced block, where no line is a heading. */
+function fencedLines(lines) {
+  let fence = null;
+  return lines.map(line => {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (fence) {
+      if (marker?.[0] === fence[0] && marker.length >= fence.length) fence = null;
+      return true;
+    }
+    if (marker) fence = marker;
+    return Boolean(marker);
+  });
+}
+
+const headingLevel = line => line.match(/^(#+)\s/)?.[1].length ?? 0;
+
 /**
  * The text under `heading`, up to the next heading of the same or a higher level.
  * Lines inside a fenced block are never headings. A string that is not a heading names no section.
  */
 export function cutSection(markdown, heading) {
-  const level = heading.trim().match(/^(#+)\s/)?.[1].length;
+  const level = headingLevel(heading.trim());
   if (!level) return "";
   const lines = markdown.split("\n");
-  let fence = null, start = -1, end = lines.length;
-  for (const [i, line] of lines.entries()) {
-    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
-    if (fence) {
-      if (marker?.[0] === fence[0] && marker.length >= fence.length) fence = null;
-      continue;
-    }
-    if (marker) { fence = marker; continue; }
-    if (start === -1) {
-      if (line.trim() === heading.trim()) start = i;
-      continue;
-    }
-    const mark = line.match(/^(#+)\s/);
-    if (mark && mark[1].length <= level) { end = i; break; }
-  }
-  return start === -1 ? "" : lines.slice(start + 1, end).join("\n").trim();
+  const fenced = fencedLines(lines);
+  const start = lines.findIndex((line, i) => !fenced[i] && line.trim() === heading.trim());
+  if (start === -1) return "";
+  const end = lines.findIndex((line, i) => i > start && !fenced[i] && headingLevel(line) && headingLevel(line) <= level);
+  return lines.slice(start + 1, end === -1 ? lines.length : end).join("\n").trim();
 }
 
 function splitTasks(plan) {
@@ -181,6 +186,24 @@ export function factShares(facts, arm, realCases) {
     .map(([, bits]) => [...bits].filter(bit => bit === "y").length / bits.length);
 }
 
+/**
+ * A spec or a plan in one shape whatever the arm: no `#` title, no leading blockquote
+ * preamble, the shallowest heading at `###`. The judge must not tell the arms by format.
+ */
+export function normalizeSide(text) {
+  const lines = text.trim().split("\n");
+  const dropLeading = test => { while (lines.length && test(lines[0])) lines.shift(); };
+  if (headingLevel(lines[0]) === 1) lines.shift();
+  dropLeading(line => line.trim() === "");
+  dropLeading(line => line.startsWith(">"));
+  dropLeading(line => line.trim() === "");
+  const fenced = fencedLines(lines);
+  const levels = lines.filter((line, i) => !fenced[i]).map(headingLevel).filter(Boolean);
+  if (!levels.length) return lines.join("\n").trim();
+  const shift = 3 - Math.min(...levels);
+  return lines.map((line, i) => (fenced[i] || !headingLevel(line) ? line : "#".repeat(headingLevel(line) + shift) + line.slice(headingLevel(line)))).join("\n").trim();
+}
+
 // ---------------------------------------------------------------------------
 // The CLI: file-system and git plumbing around the functions above.
 
@@ -249,14 +272,17 @@ function skillFiller(arm, skillFlag) {
 }
 
 /** Puts the case's repository in `target` and returns the pin: the commit the run starts from. */
-function checkout(repository, target) {
+export function checkout(repository, target) {
   if (repository.fixture) {
     cpSync(join(HERE, "fixtures", repository.fixture), target, { recursive: true });
     git(target, "init", "--quiet", "--initial-branch=main");
   } else {
-    execFileSync("git", ["clone", "--quiet", repository.path, target]);
-    git(target, "checkout", "--quiet", "-B", "main", repository.commit);
-    git(target, "remote", "remove", "origin");
+    // Only the history up to the pin: no later commit, tag, reflog or remote for a worker to read.
+    mkdirSync(target, { recursive: true });
+    git(target, "init", "--quiet");
+    git(target, "fetch", "--quiet", "--no-tags", resolve(repository.path), repository.commit);
+    git(target, "checkout", "--quiet", "-B", "main", "FETCH_HEAD");
+    rmSync(join(target, ".git", "FETCH_HEAD"));
   }
   git(target, "config", "user.name", "bench");
   git(target, "config", "user.email", "bench@example.invalid");
@@ -348,7 +374,7 @@ function collect(dir, arm) {
   }
 }
 
-const SIDE = (spec, plan) => `# Spec\n\n${spec.trim()}\n\n# Plan\n\n${plan.trim() || "(no plan)"}\n`;
+const SIDE = (spec, plan) => `# Spec\n\n${normalizeSide(spec)}\n\n# Plan\n\n${normalizeSide(plan) || "(no plan)"}\n`;
 const bullets = items => (items.length ? items.map(item => `- ${item}`).join("\n") : "- none");
 
 function judgeRules(card) {

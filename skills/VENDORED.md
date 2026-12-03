@@ -34,3 +34,16 @@ Not vendored: written for this repository. Its advice on pointers, the place of 
 completion criteria and pruning is restated from `productivity/writing-for-agents` of the same
 source, in our words and our format. The original text is kept, with its licence, in
 `evals/writing-skills/guides/mattpocock.md`, where the bench uses it as a control.
+
+## evals/factory-build/reference
+
+Source: superpowers 7.0.2 (the `superpowers` plugin of `claude-plugins-official`), with its
+licence as `evals/factory-build/reference/LICENSE.superpowers`. Copied unchanged apart from
+the file names:
+
+- `skills/brainstorming/SKILL.md` as `brainstorming.md`
+- `skills/brainstorming/builder-check-prompt.md` as `builder-check-prompt.md`
+- `skills/writing-plans/SKILL.md` as `writing-plans.md`
+
+Not a catalog skill: the factory-build bench uses them as its reference arm, the interactive
+design session the Build routine is measured against.

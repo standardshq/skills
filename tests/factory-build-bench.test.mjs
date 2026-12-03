@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
   cutSection, planChecks, decisionGate, controlIsRed, parity,
   assignSides, cutDecision, runEvents, planPasses, pairOutcomes, factShares,
+  normalizeSide, checkout,
 } from "../evals/factory-build/bench.mjs";
 
 test("cutSection returns one section and nothing of the next", () => {
@@ -128,4 +133,31 @@ test("pairOutcomes names the winning arm of the real pairs only", () => {
 test("factShares reads one arm's real runs only", () => {
   const facts = { "candidate/real-a/r1": "yyyn", "candidate/syn-feature-approved/r1": "nnnn", "reference/real-a/r1": "yyyy" };
   assert.deepEqual(factShares(facts, "candidate", real), [0.75]);
+});
+
+test("normalizeSide gives the candidate's section and the reference's document the same shape", () => {
+  const candidate = "### Approach\nKeep a flag.\n```bash\n# not a heading\n```\n#### Storage\nIn the note.";
+  const reference = "# Archive notes design\n\n> **For agentic workers:** REQUIRED SUB-SKILL: use one.\n> Steps use checkboxes.\n\n## Approach\nKeep a flag.\n```bash\n# not a heading\n```\n### Storage\nIn the note.\n";
+  const expected = "### Approach\nKeep a flag.\n```bash\n# not a heading\n```\n#### Storage\nIn the note.";
+  assert.equal(normalizeSide(candidate), expected);
+  assert.equal(normalizeSide(reference), expected);
+});
+
+const sh = (cwd, ...args) => execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { encoding: "utf8" }).trim();
+test("checkout of a real case keeps the history up to the pin and nothing after it", () => {
+  const source = mkdtempSync(join(tmpdir(), "bench-source-"));
+  sh(source, "init", "--quiet");
+  sh(source, "commit", "--quiet", "--allow-empty", "-m", "root");
+  const root = sh(source, "rev-parse", "HEAD");
+  sh(source, "commit", "--quiet", "--allow-empty", "-m", "A");
+  const pin = sh(source, "rev-parse", "HEAD");
+  sh(source, "commit", "--quiet", "--allow-empty", "-m", "B");
+  const after = sh(source, "rev-parse", "HEAD");
+  sh(source, "tag", "v1");
+  const target = join(mkdtempSync(join(tmpdir(), "bench-target-")), "repo");
+  assert.equal(checkout({ path: source, commit: pin }, target), pin);
+  assert.deepEqual(sh(target, "log", "--all", "--reflog", "--format=%H").split("\n"), [pin, root]);
+  assert.equal(sh(target, "tag"), "");
+  assert.equal(sh(target, "remote"), "");
+  assert.throws(() => execFileSync("git", ["-C", target, "cat-file", "-e", after], { stdio: "ignore" }));
 });
