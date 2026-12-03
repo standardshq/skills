@@ -268,7 +268,7 @@ creating a missing one with `gh label create`.
 | `factory:landing` | a Land run is on this pull request now | Land, taking it | Land, at every exit of its run |
 | `factory:changes` | the latest verdict asks for changes | Land, on a `changes` verdict | Land, on the next verdict |
 | `factory:go` | the latest verdict on the current head is go | Land, on a go verdict | Land, when the head moves |
-| `factory:waiting` | the next move is a person's: a go Land may not merge, or a checkpoint | Land, at that go or once its Decision is sent | Land, when it merges or closes, when a new head comes, or applying the answer |
+| `factory:waiting` | the next move is a person's: a go Land may not merge, or a checkpoint | Land, at that go or once its Decision is sent | Land, settling a PR merged or closed, when a new head comes, or applying the answer |
 
 ## Repository facts
 

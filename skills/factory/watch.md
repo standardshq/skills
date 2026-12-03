@@ -27,7 +27,7 @@ For each of Intake, Triage, Build, Land and Watch itself, read its runs since th
 | Routine | Past its bound when |
 |---|---|
 | Triage | running for more than two hours (`SKILL.md` § Neighbours) |
-| Build | running, and no task of its issue's `## Plan` ticked in the last two hours (the same section) |
+| Build | running for more than two hours, and no task of its issue's `## Plan` ticked in the last two hours (the same section): each task is pushed to the draft before it is ticked (`build.md` § 6), so the draft's last push and the issue's activity show the last tick |
 | Intake, Land | running for more than 3 hours (Land hands over before, `land.md` § Waiting for checks) |
 
 A Build run still ticking tasks is live, however long it has run: never fail or relaunch it.
@@ -132,12 +132,12 @@ and on a Monday the sweep's launch answered a run id.
 
 | Symptom | Owner | The step its context names |
 |---|---|---|
-| a dead Build run, its issue In progress | Build | the `Next:` of the issue's newest `attempt` row; without one, « go on at the first task of `## Plan` not ticked, from the branch `<name>` if it exists, else from the issue » |
+| a dead Build run, its issue In progress | Build | the `Next:` of the issue's newest `attempt` row; without one, « go on where the issue shows (`build.md` § 1), from the branch `<name>` if it exists » |
 | a dead Land run, its pull request open | Land | « take over from the ledger » (`land.md` § Taking over) |
 | a dead Triage or Intake run | Triage, or nobody | Triage: « triage this issue »; Intake: report the Slack message, a person asks again |
 | a dead Watch run since the last tick | nobody | report it first: nothing else watches the factory |
 | an issue In progress for 30 minutes with no open pull request, held by no run | Build | « build this issue » |
-| an issue In progress whose Build draft got no push for 30 minutes, held by no run | Build | « go on at the first task of `## Plan` not ticked » |
+| an issue In progress whose Build draft got no push for 30 minutes, held by no run | Build | « go on where the issue shows (`build.md` § 1) » |
 | an open pull request, not a draft, its checks concluded, no verdict on its head for 30 minutes, held by no run | Land | « judge this head » |
 | a pull request with `factory:changes` whose fixer runs (`land.md` § 7) and no answers comment for 30 minutes, held by no run | Land | « fix what the verdict asks, then judge » |
 | a pull request with `factory:go` on its head, neither merged, enqueued nor `factory:waiting`, for 10 minutes | Land | « merge by the mode »; « merge the target branch in first » when it is `DIRTY` or left the queue |
@@ -176,7 +176,8 @@ A Ready issue stays Ready while one of these holds it:
 
 - **Blocked:** an issue of its `blockedBy` is not finished.
 - **Same files:** an open pull request, or an issue In progress, changes the same component, locale
-  file or module (what the issue's brief names, against the pull request's file list).
+  file or module: the pull request's file list, or the files of the In progress issue's `## Plan`,
+  against the components and modules the Ready issue's brief describes (it names no path).
 - **Release:** the fix needs a published version of a package its repository consumes.
 - **Assigned:** its `assignee` is set: a person holds it.
 

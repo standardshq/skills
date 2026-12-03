@@ -199,7 +199,9 @@ GitHub tools, failed jobs only, when its attempt number is 1, then waited for (�
 checks) like any check still running.
 
 **A ruling to apply** (tier 2) skips the judge and is consumed by a `verdict` row on the head
-(this section's shape and round), its body citing the ruling:
+(this section's shape and round), its body citing the ruling. Before writing it, remove
+`factory:waiting` and clear `waitingOn`: the answer ends the pause, and a go that then meets a
+protected row waits on a person again by § 6:
 
 - "Accept it as it stands": `Outcome: go`, the person's approval of this head. Run § 6 from its
   first row, reading `mode: human` as `direct`: the four protected rows still wait on a person,
@@ -347,8 +349,8 @@ never merges such a pull request itself: the person merges on GitHub, and Land, 
 3. sets `factory:waiting` on the PR and `waitingOn` on the issue, the person of `SKILL.md`
    § Sending's rule for a go Land may not merge; the issue stays In review;
 4. requests that person's review, once: `gh pr edit -R <owner/repo> <N> --add-reviewer <login>`,
-   skipped where their review is already requested (`gh pr view --json reviewRequests`) or where
-   they are the PR's author, which GitHub refuses.
+   skipped where their review is already requested (`gh pr view -R <owner/repo> <N> --json
+   reviewRequests`) or where they are the PR's author, which GitHub refuses.
 
 It sends no card and no reminder: the merge on GitHub is what the pipe reads, and a review that
 asks for changes is read in the dossier of the next head.
@@ -425,8 +427,9 @@ ledger shows done on the same head stays done.
 A round-6 verdict short of go, or a fixer that returned the head unchanged (an unresolvable
 conflict, a red it could not move; never a head its author moved, which is simply judged next): a
 `decision` checkpoint sent as `SKILL.md` § Asking a person says, the open entries named, each
-withheld path with its risk. Its options: fix it, saying what (the fixer applies those words and
-Land judges the new head); accept it as it stands, saying who merges (Land merges this head,
+withheld path with its risk. Its options: fix it, saying what (where the fixer runs, § 7, it
+applies those words and Land judges the new head; otherwise the PR's author is asked to, and Land
+judges the head they push); accept it as it stands, saying who merges (Land merges this head,
 `mode: human` included, or, on one of the four protected rows of § 6, the person merges on GitHub,
 Land waiting on them as § 6 says); and the exit, in the table's fixed text. Any answer but the
 exit returns the issue to In review, and tier 2 applies it. The status comment says

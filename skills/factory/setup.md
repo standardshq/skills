@@ -52,6 +52,8 @@ may do there lives in the repository itself. For each repository:
 2. Ask about links and the demo as `environments.md` § Choosing one says. Off unless they say yes.
 3. When `mode` is not `queue`, ask whether Land may merge itself once its judge says go. Otherwise
    a person merges each pull request on GitHub: at each go, Land requests their review and waits.
+   Say that a yes never reaches a `withheld` path, a review `reviewers` requires, `Risk: high` or
+   `gate: none`: there the person merges on GitHub.
 4. When none of `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md` on the target branch has a
    `## Verification` section that lists commands, propose the commands that must pass before a
    pull request opens, starting from `verify`, and let them correct the list. Build runs exactly
@@ -116,25 +118,30 @@ no longer name its options. Run three read-only queries and show the person what
 
 1. **Active runs** of `screening`, `ops` and `pulse`: each routine's runs (`environments.md`
    § Runs), pending or running.
-2. **Open Decisions** a routine of the factory sent, Land's and Build's included: `search` with
-   `kinds: ["decision"]` and `state: open`, keeping those sent by `intake`, `screening`, `build`,
-   `land`, `ops` or `pulse`.
+2. **Open questions** of every stage, Land's and Build's included: `query` `issues` with
+   `status: paused`, keeping each whose latest `checkpoint` row no `ruling` row follows; the
+   checkpoint names its stage (`SKILL.md` § The checkpoint row).
 3. **Open issues with open child issues**, whatever their `origin`: `query` `issues` that are not
    finished and have a `parent`, grouped by that parent, keeping the parents not finished.
 
-The update waits until the first two are empty. Each issue of the third is finished by today's
-Build first, or sent back to Ready with its open children closed as superseded, so the new Build
-takes it as one issue: the person chooses which, issue by issue.
+The update waits until the first two are empty and each parent of the third is finished by
+today's Build, or flattened (its open children closed as superseded, the parent back to Ready) so
+the new Build takes it as one issue: the person chooses which, issue by issue, since no row of Land
+settles such a parent any more. After the update, a clock or a model set by hand is set again.
 
-*Done when* the person has the three lists, and the first two are empty before they update.
+*Done when* the person has the three lists, the first two are empty, and every parent of the third
+is finished or flattened, before they update.
 
 ## An old install
 
 Routines named `screening`, `ops` or `pulse` come from the bundle before `triage` and `watch`:
 `screening` became `triage`, and `ops` and `pulse` became `watch`. Their timeline rows stay and
 read as `SKILL.md` § The timeline says. Name each one you find (`environments.md` § Runs, finding a
-routine's id), linked as `/routines/<id>`. After the update, a routine the workspace edited stays
-at its old version: the update's preview lists it, and the person takes the new one there. Then send
+routine's id), linked as `/routines/<id>`. After the update, a piece the workspace edited stays
+at its old version: the update's preview lists it, and the person takes the new one there for
+`timeline`, `intake`, `build` and `land`. An old `timeline` refuses every row whose `stage` is
+`triage` or `watch`, so every Triage and Watch run fails; an old `build` runs beside the new
+Triage. Then send
 them to the Factory screen: Triage and Watch show stopped, Repair wires them, and their switch is
 the person's.
 
