@@ -9,7 +9,8 @@
 //   node bench.mjs gate    <dir> <arm>
 //   node bench.mjs control <dir>
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -280,7 +281,8 @@ export function checkout(repository, target) {
     // Only the history up to the pin: no later commit, tag, reflog or remote for a worker to read.
     mkdirSync(target, { recursive: true });
     git(target, "init", "--quiet");
-    git(target, "fetch", "--quiet", "--no-tags", resolve(repository.path), repository.commit);
+    // --update-shallow: a shallow source passes its shallow root on, or the fetch is rejected.
+    git(target, "fetch", "--quiet", "--no-tags", "--update-shallow", resolve(repository.path), repository.commit);
     git(target, "checkout", "--quiet", "-B", "main", "FETCH_HEAD");
     rmSync(join(target, ".git", "FETCH_HEAD"));
   }
@@ -328,30 +330,38 @@ function prep(dir, arm, options) {
   if (unknown.length) fail(`unknown case: ${unknown.join(", ")}`);
   const reps = Number(options.reps ?? 1);
   const fillSkill = skillFiller(arm, options.skill);
-  const pins = readJson(join(dir, "_pins.json"), {});
-  const meta = readJson(join(dir, "_cases.json"), {});
-  const runs = [];
-  for (const c of cases) {
-    // The card stays outside every run folder: only the simulated human and the judges read it.
-    writeJson(join(dir, "_cards", `${c.id}.json`), c.card);
-    meta[c.id] = { type: c.type, real: c.real, verdict: c.card.decision.verdict };
-    for (let rep = 1; rep <= reps; rep++) {
-      const run = `${c.id}/r${rep}`;
+  const planned = cases.flatMap(c => Array.from({ length: reps }, (_, i) => ({ c, run: `${c.id}/r${i + 1}` })));
+  const taken = planned.map(({ run }) => resolve(dir, arm, run)).filter(folder => existsSync(folder));
+  if (taken.length) fail(`${taken.join(", ")} exists: prepare into a new folder`);
+  // Every repository is checked out once, before anything is written, so a case that
+  // cannot be checked out leaves the pass folder as it was.
+  const scratch = mkdtempSync(join(tmpdir(), "factory-build-"));
+  try {
+    const repos = new Map(cases.map(c => [c.id, { path: join(scratch, c.id), pin: checkout(c.repository, join(scratch, c.id)) }]));
+    const pins = readJson(join(dir, "_pins.json"), {});
+    const meta = readJson(join(dir, "_cases.json"), {});
+    for (const c of cases) {
+      // The card stays outside every run folder: only the simulated human and the judges read it.
+      writeJson(join(dir, "_cards", `${c.id}.json`), c.card);
+      meta[c.id] = { type: c.type, real: c.real, verdict: c.card.decision.verdict };
+    }
+    for (const { c, run } of planned) {
       const folder = resolve(dir, arm, run);
-      if (existsSync(folder)) fail(`${folder} exists: prepare into a new folder`);
       mkdirSync(join(folder, "outbox"), { recursive: true });
       mkdirSync(join(folder, "inbox"));
       writeFileSync(join(folder, "issue.md"), c.issue.trimEnd() + "\n");
       writeFileSync(join(folder, "transcript.md"), "# Transcript\n\nNothing asked yet.\n");
       writeFileSync(join(folder, "task.md"), taskFor(arm, folder, c.type));
       fillSkill(join(folder, "skill"));
-      pins[`${arm}/${run}`] = checkout(c.repository, join(folder, "repo"));
-      runs.push(run);
+      cpSync(repos.get(c.id).path, join(folder, "repo"), { recursive: true });
+      pins[`${arm}/${run}`] = repos.get(c.id).pin;
     }
+    writeJson(join(dir, "_pins.json"), pins);
+    writeJson(join(dir, "_cases.json"), meta);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
-  writeJson(join(dir, "_pins.json"), pins);
-  writeJson(join(dir, "_cases.json"), meta);
-  console.log(JSON.stringify({ root: resolve(dir), arm, runs }));
+  console.log(JSON.stringify({ root: resolve(dir), arm, runs: planned.map(({ run }) => run) }));
 }
 
 function collect(dir, arm) {

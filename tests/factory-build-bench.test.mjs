@@ -161,3 +161,24 @@ test("checkout of a real case keeps the history up to the pin and nothing after 
   assert.equal(sh(target, "remote"), "");
   assert.throws(() => execFileSync("git", ["-C", target, "cat-file", "-e", after], { stdio: "ignore" }));
 });
+
+test("checkout of a real case works from a shallow source", () => {
+  const full = mkdtempSync(join(tmpdir(), "bench-full-"));
+  sh(full, "init", "--quiet");
+  sh(full, "commit", "--quiet", "--allow-empty", "-m", "root");
+  sh(full, "commit", "--quiet", "--allow-empty", "-m", "A");
+  const pin = sh(full, "rev-parse", "HEAD");
+  const source = join(mkdtempSync(join(tmpdir(), "bench-shallow-")), "source");
+  execFileSync("git", ["clone", "--quiet", "--depth", "1", `file://${full}`, source]);
+  sh(source, "commit", "--quiet", "--allow-empty", "-m", "B");
+  const after = sh(source, "rev-parse", "HEAD");
+  sh(source, "tag", "v1");
+  const target = join(mkdtempSync(join(tmpdir(), "bench-target-")), "repo");
+  assert.equal(checkout({ path: source, commit: pin }, target), pin);
+  assert.equal(sh(target, "rev-parse", "HEAD"), pin);
+  assert.deepEqual(sh(target, "log", "--all", "--reflog", "--format=%H").split("\n"), [pin]);
+  assert.equal(sh(target, "status", "--porcelain"), "");
+  assert.equal(sh(target, "tag"), "");
+  assert.equal(sh(target, "remote"), "");
+  assert.throws(() => execFileSync("git", ["-C", target, "cat-file", "-e", after], { stdio: "ignore" }));
+});
