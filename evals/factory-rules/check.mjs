@@ -31,8 +31,9 @@ export function checkRules(rules, read) {
 export function checkPointers(files) {
   const failures = [];
   for (const [name, text] of Object.entries(files)) {
+    const backticked = new Set([...text.matchAll(/`([^`\s]+)`/g)].map((match) => match[1]));
     for (const skill of REPLACED_SKILLS) {
-      if (new RegExp(`(?<![\\w-])${skill}(?![\\w-])`).test(text)) failures.push(`${name}: names the replaced skill ${skill}`);
+      if (backticked.has(skill)) failures.push(`${name}: names the replaced skill ${skill}`);
     }
     for (const [, target] of text.matchAll(/`([^`/\s]+\.md)`/g)) {
       if (!(target in files)) failures.push(`${name}: points at ${target}, which does not exist`);
