@@ -79,4 +79,7 @@ here measures what that memory is worth. Parity is read on the real cases only; 
 ones are the published smoke run and the gate, too few and too small to say anything about
 quality. The simulated human answers only from the card, and states a non-goal, an anti-goal, a
 trap or a fact only when the message raises that very point, so a design that needs a fact the card
-lacks gets "your call", where a person might have known. One judge model grades every arm.
+lacks gets "your call", where a person might have known. One judge model grades every arm. Only
+the pairwise judge is blind: the fact judge reads its spec under `<arm>/<case>/r<n>`, so it knows
+the arm. The worker and the judges are kept away from `_cards/`, `_keys/` and the other arms'
+folders by instruction only: nothing enforces it.

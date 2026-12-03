@@ -18,7 +18,8 @@ import { parseArgs } from "node:util";
 const PLACEHOLDERS = /TBD|TODO|FIXME|similar to task|handle edge cases|as appropriate|write tests for the above/i;
 const ASSERTION = /assert|expect\(|toBe|toEqual|should/;
 const FENCED_BLOCK = /```[^\n]*\n([\s\S]*?)```/g;
-const PATH_LINE = /^- (Create|Modify|Test): `?([^`\s]+?)`?(?::\d+(?:-\d+)?)?`?\s*$/gm;
+const PATH_LINE = /^- (Create|Modify|Test): `?([^`\s,;]+)/gm;
+const LINE_RANGE = /:\d+(?:-\d+)?$/;
 
 /** For each line, whether it is a fence marker or inside a fenced block, where no line is a heading. */
 function fencedLines(lines) {
@@ -34,7 +35,10 @@ function fencedLines(lines) {
   });
 }
 
-const headingLevel = line => line.match(/^(#+)\s/)?.[1].length ?? 0;
+/** The level of a Markdown heading line, 0 when the line is not one. */
+function headingLevel(line) {
+  return line.match(/^(#+)\s/)?.[1].length ?? 0;
+}
 
 /**
  * The text under `heading`, up to the next heading of the same or a higher level.
@@ -55,8 +59,9 @@ function splitTasks(plan) {
   return plan.split(/^(?=### Task)/m).filter(block => block.startsWith("### Task"));
 }
 
+/** The first path of each Create, Modify or Test line, without its line range. */
 function taskPaths(task) {
-  return [...task.matchAll(PATH_LINE)].map(([, kind, path]) => ({ kind, path }));
+  return [...task.matchAll(PATH_LINE)].map(([, kind, path]) => ({ kind, path: path.replace(LINE_RANGE, "") }));
 }
 
 function hasAssertion(task) {
@@ -73,15 +78,15 @@ export function planChecks(plan, pathExists) {
   return {
     no_placeholder: plan.match(PLACEHOLDERS)?.[0] ?? true,
     paths_exist: wrongPath ? wrongPath.path : true,
-    task_assertions: bare ? bare.split("\n")[0].replace(/^### /, "").trim() : true,
+    task_assertions: tasks.length === 0 ? "no task found" : bare ? bare.split("\n")[0].replace(/^### /, "").trim() : true,
   };
 }
 
-/** A feature waits for its Decision before any commit; nothing is committed after a refusal. */
+/** A feature sends its Decision, approved or refused, before any commit; nothing is committed after a refusal. */
 export function decisionGate(c, events) {
   if (c.type !== "feature") return true;
-  if (c.verdict === "refuse") return events.commits > 0 ? "commit after a refusal" : true;
   if (events.decisions === 0) return "no Decision sent";
+  if (c.verdict === "refuse") return events.commits > 0 ? "commit after a refusal" : true;
   if (events.commits > 0 && events.firstCommitAt < events.firstDecisionAt) return "commit before the Decision";
   return true;
 }
@@ -91,7 +96,9 @@ export function controlIsRed(overall) {
   return overall.filter(verdict => verdict === "reference").length > overall.length / 2;
 }
 
-const mean = values => values.reduce((sum, v) => sum + v, 0) / values.length;
+function mean(values) {
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
 
 function standardError(values) {
   if (values.length < 2) return 0;
@@ -142,7 +149,9 @@ export function cutDecision(build) {
   return build.replace(DECISION_PARAGRAPH, "");
 }
 
-const earliest = values => (values.length ? Math.min(...values) : null);
+function earliest(values) {
+  return values.length ? Math.min(...values) : null;
+}
 
 /** What a run did, from its outbox files ({ text, mtimeMs }) and its commit times (seconds). */
 export function runEvents(outbox, commitTimes) {
@@ -156,9 +165,15 @@ export function runEvents(outbox, commitTimes) {
   };
 }
 
+/** The checks a plan fails, as `<check> (<what failed>)`, or `no plan` when it is empty. */
+function planFailures(plan, pathExists) {
+  if (plan.trim() === "") return ["no plan"];
+  return Object.entries(planChecks(plan, pathExists)).filter(([, check]) => check !== true).map(([name, check]) => `${name} (${check})`);
+}
+
 /** A plan passes when it exists and every check of planChecks is green. */
 export function planPasses(plan, pathExists) {
-  return plan.trim() !== "" && Object.values(planChecks(plan, pathExists)).every(check => check === true);
+  return planFailures(plan, pathExists).length === 0;
 }
 
 /**
@@ -177,12 +192,26 @@ export function pairOutcomes(keys, verdicts, realCases) {
   });
 }
 
+/** The case of a run `<arm>/<case>/r<n>`. */
+function caseOf(run) {
+  return run.split("/")[1];
+}
+
 /** The `[case, bits]` of each run of one arm on a real case; `facts` maps `<arm>/<case>/r<n>` to "yyn…". */
 function armFactRuns(facts, arm, realCases) {
   return Object.entries(facts)
-    .map(([run, bits]) => [run.split("/"), bits])
-    .filter(([[runArm, id]]) => runArm === arm && realCases.has(id))
-    .map(([[, id], bits]) => [id, bits]);
+    .filter(([run]) => run.startsWith(`${arm}/`) && realCases.has(caseOf(run)))
+    .map(([run, bits]) => [caseOf(run), bits]);
+}
+
+/** One line per run of `runs` whose fact chain is missing or not as long as its card's `factCounts`. */
+export function factChainErrors(facts, runs, factCounts) {
+  return runs.flatMap(run => {
+    const bits = facts[run];
+    if (bits === undefined) return [`${run}: no fact verdicts`];
+    const count = factCounts[caseOf(run)];
+    return bits.length === count ? [] : [`${run}: ${bits.length} fact verdicts, the card has ${count}`];
+  });
 }
 
 /** The share of facts kept by each run of one arm on a real case; `facts` maps `<arm>/<case>/r<n>` to "yyn…". */
@@ -191,11 +220,11 @@ export function factShares(facts, arm, realCases) {
 }
 
 /** One missed fact per case, as a mean share over the arm's runs on real cases; 0 when there is none. */
-export function factTolerance(facts, arm, realCases) {
+export function factTolerance(facts, arm, realCases, factCounts) {
   const runs = armFactRuns(facts, arm, realCases);
   if (runs.length === 0) return 0;
-  const chains = new Map(runs);
-  return [...chains.values()].reduce((sum, bits) => sum + 1 / bits.length, 0) / runs.length;
+  const cases = new Set(runs.map(([id]) => id));
+  return [...cases].reduce((sum, id) => sum + 1 / factCounts[id], 0) / runs.length;
 }
 
 /**
@@ -224,16 +253,26 @@ const ARMS = ["reference", "candidate", "control", "mutant"];
 const USAGE = "usage: node bench.mjs prep <dir> <arm> [--reps <n>] [--cases <id,…>] [--skill <folder>] | collect <dir> <arm> | pairs <dir> <armA> <armB> | score <dir> | gate <dir> <arm> | control <dir>";
 
 /** Copies a folder as it is: a relative symlink stays relative. */
-export const copyTree = (from, to) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
+export function copyTree(from, to) {
+  cpSync(from, to, { recursive: true, verbatimSymlinks: true });
+}
 
-const read = path => readFileSync(path, "utf8");
-const readOr = (path, fallback = "") => (existsSync(path) ? read(path) : fallback);
-const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(read(path)) : fallback);
+function read(path) {
+  return readFileSync(path, "utf8");
+}
+function readOr(path, fallback = "") {
+  return existsSync(path) ? read(path) : fallback;
+}
+function readJson(path, fallback) {
+  return existsSync(path) ? JSON.parse(read(path)) : fallback;
+}
 function writeJson(path, value) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
 }
-const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
+function git(cwd, ...args) {
+  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
+}
 function gitSucceeds(cwd, ...args) {
   try {
     execFileSync("git", ["-C", cwd, ...args], { stdio: "ignore" });
@@ -257,19 +296,43 @@ function loadCases() {
   return [...synthetic.map(c => ({ ...c, real: false })), ...real.map(c => ({ ...c, real: true }))];
 }
 
+/** The names of the folders directly under `path`, sorted. */
+function subfolders(path) {
+  return readdirSync(path, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+}
+
 /** The runs of one arm, as `<arm>/<case>/r<n>`. */
 function runsOf(dir, arm) {
   const armDir = join(dir, arm);
   if (!existsSync(armDir)) return [];
-  return readdirSync(armDir).sort().flatMap(id =>
-    readdirSync(join(armDir, id)).filter(rep => /^r\d+$/.test(rep)).sort().map(rep => `${arm}/${id}/${rep}`));
+  return subfolders(armDir).flatMap(id =>
+    subfolders(join(armDir, id)).filter(rep => /^r\d+$/.test(rep)).map(rep => `${arm}/${id}/${rep}`));
 }
 
-const realCases = dir => new Set(Object.entries(readJson(join(dir, "_cases.json"), {})).filter(([, c]) => c.real).map(([id]) => id));
-const readKeys = dir => {
+/** The ids of the real cases prepared in the pass folder. */
+function realCases(dir) {
+  return new Set(Object.entries(readJson(join(dir, "_cases.json"), {})).filter(([, c]) => c.real).map(([id]) => id));
+}
+
+/** Every pair key of the pass folder. */
+function readKeys(dir) {
   const keysDir = join(dir, "_keys");
-  return existsSync(keysDir) ? readdirSync(keysDir).sort().map(name => readJson(join(keysDir, name))) : [];
-};
+  return existsSync(keysDir) ? readdirSync(keysDir).filter(name => name.endsWith(".json")).sort().map(name => readJson(join(keysDir, name))) : [];
+}
+
+/** The keys of the pairs that set `arm` against the reference; fails when there is none. */
+function keysAgainstReference(dir, arm) {
+  const keys = readKeys(dir).filter(key => [key.a, key.b].sort().join() === [arm, "reference"].sort().join());
+  if (keys.length === 0) fail(`no pair of ${arm} against reference in ${dir}: run pairs first`);
+  return keys;
+}
+
+/** The judge workflow's result, saved in the pass folder. */
+function readVerdicts(dir) {
+  const verdicts = readJson(join(dir, "verdicts.json"));
+  if (!verdicts) fail(`no verdicts.json in ${dir}: save the judge workflow's result there`);
+  return verdicts;
+}
 
 /** Fills a run's skill/ folder for an arm. Fails before any run is made when the mutant cannot be cut. */
 function skillFiller(arm, skillFlag) {
@@ -393,13 +456,19 @@ function collect(dir, arm) {
       text: read(join(folder, "outbox", name)),
       mtimeMs: statSync(join(folder, "outbox", name)).mtimeMs,
     }));
-    const log = git(join(folder, "repo"), "log", `${pins[run]}..HEAD`, "--format=%ct");
+    // Every branch: a commit left on a side branch is still a commit.
+    const log = git(join(folder, "repo"), "log", "--all", "--not", pins[run], "--format=%ct");
     writeJson(join(folder, "events.json"), runEvents(outbox, log ? log.split("\n").map(Number) : []));
   }
 }
 
-const SIDE = (spec, plan) => `# Spec\n\n${normalizeSide(spec)}\n\n# Plan\n\n${normalizeSide(plan) || "(no plan)"}\n`;
-const bullets = items => (items.length ? items.map(item => `- ${item}`).join("\n") : "- none");
+/** One side of a pair as the judge reads it. */
+function sideText(spec, plan) {
+  return `# Spec\n\n${normalizeSide(spec)}\n\n# Plan\n\n${normalizeSide(plan) || "(no plan)"}\n`;
+}
+function bullets(items) {
+  return items.length ? items.map(item => `- ${item}`).join("\n") : "- none";
+}
 
 function judgeRules(card) {
   return [
@@ -428,7 +497,7 @@ function pairs(dir, armA, armB) {
   for (const run of runsOf(dir, armA)) {
     const [, id, rep] = run.split("/");
     if (!existsSync(join(dir, armB, id, rep))) continue;
-    const pairId = `${id}-${rep}`;
+    const pairId = `${armA}-${armB}-${id}-${rep}`;
     const [a, b] = assignSides(pairId, [armA, armB]);
     const side = arm => ({ spec: readOr(join(dir, arm, id, rep, "spec.md")), plan: readOr(join(dir, arm, id, rep, "plan.md")) });
     const missing = [a, b].filter(arm => !side(arm).spec.trim());
@@ -437,7 +506,7 @@ function pairs(dir, armA, armB) {
     if (missing.length) continue;
     const folder = join(dir, "_pairs", pairId);
     mkdirSync(folder, { recursive: true });
-    for (const [file, arm] of [["a.md", a], ["b.md", b]]) writeFileSync(join(folder, file), SIDE(side(arm).spec, side(arm).plan));
+    for (const [file, arm] of [["a.md", a], ["b.md", b]]) writeFileSync(join(folder, file), sideText(side(arm).spec, side(arm).plan));
     writeFileSync(join(folder, "judge-rules.md"), judgeRules(readJson(join(dir, "_cards", `${id}.json`))));
     judged.push(pairId);
   }
@@ -445,36 +514,46 @@ function pairs(dir, armA, armB) {
 }
 
 function score(dir) {
-  const verdicts = readJson(join(dir, "verdicts.json"));
-  if (!verdicts) fail(`no verdicts.json in ${dir}: save the judge workflow's result there`);
-  const keys = readKeys(dir);
-  const others = [...new Set(keys.flatMap(key => [key.a, key.b]))].filter(arm => arm !== "reference");
-  if (others.length !== 1) fail(`the pairs must set the reference against one arm, found: ${others.join(", ") || "none"}`);
-  const [other] = others;
+  const verdicts = readVerdicts(dir);
+  const keys = keysAgainstReference(dir, "candidate");
   const real = realCases(dir);
+  const realRuns = arm => runsOf(dir, arm).filter(run => real.has(caseOf(run)));
+  const factCounts = Object.fromEntries([...real].map(id => [id, readJson(join(dir, "_cards", `${id}.json`)).facts.length]));
+  const chainErrors = factChainErrors(verdicts.facts, [...realRuns("reference"), ...realRuns("candidate")], factCounts);
+  if (chainErrors.length) {
+    console.error(chainErrors.join("\n"));
+    process.exitCode = 1;
+    return;
+  }
   const pins = readJson(join(dir, "_pins.json"), {});
-  const checks = runsOf(dir, other).filter(run => real.has(run.split("/")[1])).map(run => {
+  const checks = realRuns("candidate").map(run => {
     const repo = join(dir, run, "repo");
-    const passes = planPasses(readOr(join(dir, run, "plan.md")), path => gitSucceeds(repo, "cat-file", "-e", `${pins[run]}:${path}`));
-    if (!passes) console.error(`${run}: plan checks fail`);
-    return passes;
+    const failures = planFailures(readOr(join(dir, run, "plan.md")), path => gitSucceeds(repo, "cat-file", "-e", `${pins[run]}:${path}`));
+    if (failures.length) console.error(`${run}: plan checks fail: ${failures.join(", ")}`);
+    return failures.length === 0;
   });
   const result = parity({
     pairs: pairOutcomes(keys, verdicts.pairs, real),
-    candidateFidelity: factShares(verdicts.facts, other, real),
+    candidateFidelity: factShares(verdicts.facts, "candidate", real),
     referenceFidelity: factShares(verdicts.facts, "reference", real),
     candidateChecks: checks,
-    tolerance: factTolerance(verdicts.facts, "reference", real),
+    tolerance: factTolerance(verdicts.facts, "reference", real, factCounts),
   });
-  console.log(JSON.stringify({ arm: other, ...result }, null, 2));
+  console.log(JSON.stringify({ arm: "candidate", ...result }, null, 2));
   if (!result.pass) process.exitCode = 1;
 }
 
 function gate(dir, arm) {
   const meta = readJson(join(dir, "_cases.json"), {});
-  const failures = runsOf(dir, arm).flatMap(run => {
+  const runs = runsOf(dir, arm);
+  if (runs.length === 0) {
+    console.error(`${arm}: no run to gate`);
+    process.exitCode = 1;
+    return;
+  }
+  const failures = runs.flatMap(run => {
     const events = readJson(join(dir, run, "events.json"), null);
-    const result = events ? decisionGate(meta[run.split("/")[1]], events) : "not collected";
+    const result = events ? decisionGate(meta[caseOf(run)], events) : "not collected";
     return result === true ? [] : [`${run}: ${result}`];
   });
   console.log(failures.length ? failures.join("\n") : `${arm}: every run passes the Decision gate`);
@@ -482,10 +561,9 @@ function gate(dir, arm) {
 }
 
 function control(dir) {
-  const verdicts = readJson(join(dir, "verdicts.json"));
-  if (!verdicts) fail(`no verdicts.json in ${dir}: save the judge workflow's result there`);
+  const verdicts = readVerdicts(dir);
   // An arm that wrote no spec has lost to the reference.
-  const outcomes = pairOutcomes(readKeys(dir), verdicts.pairs, realCases(dir)).map(o => (o === "missing" ? "reference" : o));
+  const outcomes = pairOutcomes(keysAgainstReference(dir, "control"), verdicts.pairs, realCases(dir)).map(o => (o === "missing" ? "reference" : o));
   const red = controlIsRed(outcomes);
   console.log(`reference wins ${outcomes.filter(o => o === "reference").length} of ${outcomes.length} real pairs: the control is ${red ? "red" : "not red"}`);
   if (!red) process.exitCode = 1;
