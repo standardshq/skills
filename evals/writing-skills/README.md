@@ -38,7 +38,29 @@ node agents.mjs score runs/agents/<variant>
 
 `node agents.mjs proof <dir> <SKILL.md>...` grades existing skills as they are, with the
 same workflow and `write: false`: the check that the rubric still tells a Factory skill
-from a raw draft.
+from a raw draft. A target `a.md+b.md` is one case of two files: `a.md` as `SKILL.md`, `b.md`
+beside it under its own name, with the id `<folder of a>-<name of b>`
+(`../../skills/factory/SKILL.md+../../skills/factory/intake.md` gives `factory-intake`).
+
+## House style, compared
+
+Whether a skill that replaces others still writes in the house style. Grade each side with
+`proof`, one folder per repetition (`r1`, `r2`, `r3`) under a root, the workflow with
+`write: false`, then `node agents.mjs score <root>/r<n> <n>`, which writes `n` on each row of
+`results.jsonl`. Then:
+
+```bash
+node agents.mjs compare <candidateRoot> <replacedRoot>
+```
+
+It takes the mean `grade.score` of each repetition folder, prints both means and `se` (the
+standard error of their difference, from each side's sample variance), and exits 1 unless the
+candidate's mean is no lower than the replaced mean minus `se`. A side measured once has no
+variance: it counts as 0, so the margin comes from the other side alone. A root with no `r*`
+folder, a repetition with no row or a row with no numeric score fails with a message rather
+than counting as zero, and so does a repetition that does not hold the same case ids as the
+first. On an answer of several files the body checks run on each file (a failure is keyed
+`<check>@<file>`) and the mechanical score is over every check run.
 
 ## Reading a result
 

@@ -100,3 +100,41 @@ export function score(input, output, verdicts) {
     },
   };
 }
+
+const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+// Sample variance (n - 1). One value has no spread to estimate: its variance counts as 0,
+// so a side measured once adds nothing to `se` and the other side alone sets the margin.
+const sampleVariance = values => (values.length < 2 ? 0 : values.reduce((sum, value) => sum + (value - mean(values)) ** 2, 0) / (values.length - 1));
+
+/**
+ * Whether a candidate skill matches the house style of the skills it replaces. Each array
+ * holds one mean score per repetition. `se` is the standard error of the difference of the
+ * two means; the candidate passes when its mean is no lower than the replaced mean minus `se`.
+ */
+export function houseParity(candidate, replaced) {
+  const se = Math.sqrt(sampleVariance(candidate) / candidate.length + sampleVariance(replaced) / replaced.length);
+  return { candidate: mean(candidate), replaced: mean(replaced), se, pass: mean(candidate) >= mean(replaced) - se };
+}
+
+/**
+ * The mean `grade.score` of each repetition of a root, from `{ [repetition folder]: rows }`.
+ * A root with no repetition, a repetition with no row, a row without a numeric score, or
+ * repetitions that do not hold the same case ids (the first one is the reference) throws.
+ */
+export function repetitionMeans(rowsByRepetition) {
+  const reps = Object.entries(rowsByRepetition);
+  if (reps.length === 0) throw new Error('no repetition folder');
+  const idsOf = rows => new Set(rows.map(row => row.prompt_id));
+  const [[firstName, firstRows]] = reps;
+  for (const [name, rows] of reps.slice(1)) {
+    const ids = idsOf(rows), reference = idsOf(firstRows);
+    const missing = [...reference].filter(id => !ids.has(id)), extra = [...ids].filter(id => !reference.has(id));
+    if (missing.length || extra.length) throw new Error(`${name} does not hold the cases of ${firstName}: missing ${missing.join(',') || '-'}, extra ${extra.join(',') || '-'}`);
+  }
+  return reps.map(([name, rows]) => {
+    if (rows.length === 0) throw new Error(`${name}: no row in results.jsonl`);
+    const bad = rows.find(row => typeof row.grade?.score !== 'number' || Number.isNaN(row.grade.score));
+    if (bad) throw new Error(`${name}: no numeric grade.score on ${bad.prompt_id ?? 'a row'}`);
+    return mean(rows.map(row => row.grade.score));
+  });
+}
