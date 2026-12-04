@@ -136,6 +136,7 @@ Seven rules, for a person who reads it cold, perhaps weeks later, with no em das
 | 1, situation | | | What blocks it: <why work stopped> | Ce qui bloque : <pourquoi le travail s'arrête> |
 | 1, recommendation | | | I recommend <option>, because <reason>. | Je recommande <option>, parce que <raison>. |
 | 1, approval | | | What you will see: <what>. What changes: <what>. What is left out: <what>. | Ce qu'on verra : <quoi>. Ce qui change : <quoi>. Ce qui est laissé de côté : <quoi>. |
+| 1, approval's label | | | Build it as described | Construire comme décrit |
 | 2 | | | Yes | Oui |
 | 2 | | | No | Non |
 | 4 | | | Do not do it: the issue is closed, and so are its open pull requests | Ne pas le faire : l'issue est fermée, ses pull requests ouvertes aussi |

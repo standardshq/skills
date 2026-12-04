@@ -62,8 +62,11 @@ judged on. The plan turns it into tests and never rewrites it:
   verification step with the command and the output that means it passed.
 - Each task names the criteria it carries, quoted word for word, on its **Acceptance** line. A
   task that carries none says which part of the spec its tests pin instead.
-- Every task holds a test step whose assertions are code: a task with nothing to assert belongs
-  inside the task whose deliverable needs it.
+- Every task holds a test step whose assertions are code: the assertion lines themselves, as the
+  test file will hold them, in a fenced block. A sentence that tells what a case does or expects
+  is not one, however exact its values; cases that share a shape are the rows of one
+  table-driven test. A task with nothing to assert belongs inside the task whose deliverable
+  needs it.
 - Once the plan is saved, its assertions are **frozen**: the code changes to meet them. The
   implementer never edits an assertion: it reports the one that does not fit. An assertion that
   contradicts the criterion it quotes is corrected by the controller of `tasks.md`, to that
@@ -187,7 +190,8 @@ implements it? List any gaps.
 
 **2. Acceptance coverage:** Take each criterion of `## Acceptance` in turn. Which task's test
 asserts it, with its exact value? A criterion with no test gets one in the task that owns the
-code.
+code. Then take each task in turn: a test step that holds no assertion line gets
+them written.
 
 **3. Step scan:** Every step must let the implementer write exactly one reasonable thing, and no
 step may carry more than that: a line that decides nothing is a gap, a function body the

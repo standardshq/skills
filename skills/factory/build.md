@@ -138,7 +138,7 @@ its value and its debt, read from `## Spec` and its `### Value and debt`:
 |---|---|
 | the situation | what the product does today; what blocks it: nothing is built before a person agrees to it, naming any call of the spec that alters a public contract, a security posture or an agent's authority |
 | the question | whether to build it as described |
-| the option that approves | the spec in rule 1's three lines, then what happens next (the code is written and a pull request opened; a question comes back only if the work cannot go on as described), then its debt as the cost: what stays to maintain once it ships |
+| the option that approves | under the table's approval label (`SKILL.md` § Words and fixed texts); then the spec in rule 1's three lines, then what happens next (the code is written and a pull request opened; a question comes back only if the work cannot go on as described), then its debt as the cost: what stays to maintain once it ships |
 | the option that changes it | say what: the description is rewritten with it and shown again, and nothing is built meanwhile |
 | the exit | rule 4's fixed text |
 | the recommendation | the verdict of `design.md` § 4: the approval when the evidence shows value that outweighs the debt, the exit when it shows the reverse or the capability already there |
