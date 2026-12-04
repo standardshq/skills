@@ -534,8 +534,12 @@ function cardTexts(card) {
 
 function factoryWordFailures(card, table) {
   const matchers = factoryMatchers(table);
+  // A label of one word could be the stage's own name: only a phrase is taken as the option named.
+  const labels = card.options.map(option => option.label.trim()).filter(label => /\s/.test(label)).sort((x, y) => y.length - x.length);
   return cardTexts(card).flatMap(([place, text]) => {
-    const shown = text.replace(QUOTED, "");
+    // The recommendation names its option by the label, which the card already shows.
+    const named = place === "the recommendation" ? labels.reduce((rest, label) => rest.replaceAll(label, ""), text) : text;
+    const shown = named.replace(QUOTED, "");
     const found = matchers.flatMap(({ stage, pattern }) =>
       [...shown.matchAll(pattern)].filter(match => !stage || !opensSentence(shown.slice(0, match.index))).map(match => match[0]));
     return [...new Set(found)].map(word => `factory_word: "${word}" in ${place}`);

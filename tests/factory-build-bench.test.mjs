@@ -553,6 +553,14 @@ test("cardCheckFailures names each broken check, and that one only", () => {
   assert.deepEqual(cardCheckFailures(broken.factory_word, TABLE, "en"), ['factory_word: "parked" in the situation']);
   assert.deepEqual(cardCheckFailures(broken.language, TABLE, null), ["language: option 2 reads as fr"]);
 });
+test("cardCheckFailures lets a recommendation name its option by a label of several words, and no other use of a stage name", () => {
+  const named = enCard('I recommend "Build it as described", because', "I recommend Build it as described, because");
+  assert.deepEqual(cardCheckFailures(named, TABLE, "en"), []);
+  const elsewhere = enCard('I recommend "Build it as described", because', "I recommend option 1, because Build will then write it and");
+  assert.deepEqual(cardCheckFailures(elsewhere, TABLE, "en"), ['factory_word: "Build" in the recommendation']);
+  const oneWord = parseCard(EN_CARD.replace("1. Build it as described (recommended)", "1. Build (recommended)").replace('I recommend "Build it as described", because', "I recommend option 1, because Build will then write it and"));
+  assert.deepEqual(cardCheckFailures(oneWord, TABLE, "en"), ['factory_word: "Build" in the recommendation']);
+});
 test("cardCheckFailures reads Build and Land as stage names only with their capital and inside a sentence", () => {
   const described = enCard("2. Change it: say what to change, and the agent that writes the code waits", "2. Change it: say what to change, and the Build agent will write it after it waits");
   assert.deepEqual(cardCheckFailures(described, TABLE, "en"), ['factory_word: "Build" in option 2\'s description']);
