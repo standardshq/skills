@@ -33,7 +33,9 @@ responsible for. This is where decomposition decisions get locked in.
   in the plan is reasonable.
 
 This structure informs the task decomposition. Each task should produce self-contained changes
-that make sense independently.
+that make sense independently. A task's **Files** lines each name one path, read in the
+repository: a family of files ("every caller of", "each test double") is searched for now and
+written as its paths, one line each.
 
 ## Task right-sizing
 

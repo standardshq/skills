@@ -41,6 +41,8 @@ The sender, or the bench's judge, holds what each option does and checks all thr
    quoted as unexplained. A detail the reader notes as missing while still saying what happens
    leaves the option passing.
 3. The reader names no two options whose results it cannot tell apart, under question 3 or
-   anywhere else in its answer: a pair named fails, whatever the reader concludes about it.
+   anywhere else in its answer. A pair it sets side by side and then tells apart, saying what
+   each gives that the other does not, is no such pair; a pair it calls the same, nearly the
+   same, or possibly the same fails.
 
 A card that fails one is rewritten, as `SKILL.md` § Asking a person, rule 7, says.
