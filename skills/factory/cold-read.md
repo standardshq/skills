@@ -39,7 +39,8 @@ The sender, or the bench's judge, holds what each option does and checks all thr
    says that option does. An option fails when the reader cannot say what happens after it: its
    answer for that option is "the card does not say", or what happens rests on a word the reader
    quoted as unexplained. A detail the reader notes as missing while still saying what happens
-   leaves the option passing.
+   leaves the option passing, and so does a word the instruction gives the reader as familiar
+   (an issue, a pull request, an agent that does part of the work), quoted or not.
 3. The reader names no two options whose results it cannot tell apart, under question 3 or
    anywhere else in its answer. A pair it sets side by side and then tells apart, saying what
    each gives that the other does not, is no such pair; a pair it calls the same, nearly the

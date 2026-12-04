@@ -18,8 +18,9 @@ the issue already pins (a token, a spacing, a component named) is built without 
 Draw it as `mockups.md` says, one PNG per option, each attached to the issue's `mockups` with
 `option` its number and `status: proposed`. A `design` Decision's options, each written as
 `SKILL.md` § Asking a person says: build it as drawn; change it (say what), drawn again before
-anything is built; build it with no mockup; and the exit, where giving up is a real outcome. For a
-`decision` the options stay its own, each beside its PNG.
+anything is built; build it with no mockup, which says that the drawing then binds nothing and
+the screen is ruled on in the pull request; and the exit, where giving up is a real outcome. For
+a `decision` the options stay its own, each beside its PNG.
 
 A screen you cannot draw (no source for it, or a direction only a person can choose): send the
 `design` Decision without one, its options drawing it together in a sitting, building it with no
