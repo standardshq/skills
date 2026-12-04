@@ -199,7 +199,8 @@ anyone else must choose **Link my account** first, and those routines then act a
 - **Intake** turns a Slack message into issues, or asks in its thread.
 - **Triage** checks each new issue against the code and readies it, or asks a ruling.
 - **Build** turns a launched issue into a pull request.
-- **Land** judges pull requests, fixes red ones, merges or asks a person to.
+- **Ship**, the `land` routine, judges pull requests, fixes red ones, merges or asks a person
+  to.
 - **Watch** relaunches a run that died and tells you when a stage stops; switched on last.
 
 Questions to people arrive in **Decisions**.
