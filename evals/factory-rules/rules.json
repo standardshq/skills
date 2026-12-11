@@ -1014,5 +1014,85 @@
     "quote": "`setup.md` holds that check as three read-only queries an agent runs from chat, since the screen does not exist yet in a workspace on the old bundle.",
     "file": "setup.md",
     "phrase": "three read-only queries"
+  },
+  {
+    "id": "net-drains-its-pipe",
+    "protects": "data",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "The nets drain their pipe instead of taking only its head.",
+    "file": "SKILL.md",
+    "phrase": "The net drains its pipe"
+  },
+  {
+    "id": "waiting-run-holds-its-work",
+    "protects": "data",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "A waiting run holds its issue.",
+    "file": "SKILL.md",
+    "phrase": "A run that waits holds its work"
+  },
+  {
+    "id": "signal-written-once",
+    "protects": "data",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "A signal is written once.",
+    "file": "timeline-kinds.md",
+    "phrase": "A signal is written once per fault"
+  },
+  {
+    "id": "backlog-is-owed-work",
+    "protects": "a person's say",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "Backlog means owed work only.",
+    "file": "workflow.md",
+    "phrase": "Backlog is work Triage owes a pass, and nothing else"
+  },
+  {
+    "id": "triage-quotes-script-exits",
+    "protects": "data",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "Triage quotes its three script exits.",
+    "file": "triage.md",
+    "phrase": "leaves no verdict and no `screening` row"
+  },
+  {
+    "id": "land-leaves-build-draft-mid-plan",
+    "protects": "merge authority",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "Land leaves a draft labelled `factory:build` alone while its plan has unchecked tasks.",
+    "file": "land.md",
+    "phrase": "Land writes no verdict and sends no fixer"
+  },
+  {
+    "id": "land-yields-only-to-fresh-landing",
+    "protects": "data",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "Land yields only to a fresh `factory:landing`, not to any live run.",
+    "file": "land.md",
+    "phrase": "That label is the only hold Land yields to"
+  },
+  {
+    "id": "judge-model-never-authors",
+    "protects": "merge authority",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "A judge is never on the author's model.",
+    "file": "land.md",
+    "phrase": "The judge's model is never the author's"
+  },
+  {
+    "id": "target-red-gets-an-owner",
+    "protects": "production",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "A `target_red` older than a bound gets an owner.",
+    "file": "watch.md",
+    "phrase": "a required check red on a target branch for 2 hours, counted from its first red run"
+  },
+  {
+    "id": "observed-success-outranks-reset-date",
+    "protects": "money",
+    "source": "audit of 2026-12-10, roadmap lot 1b",
+    "quote": "Watch's relaunch never trusts a reset date over an observed success.",
+    "file": "watch.md",
+    "phrase": "What the runs show outranks what an error says"
   }
 ]

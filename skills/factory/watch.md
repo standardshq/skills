@@ -21,8 +21,10 @@ environment value and nothing `sensitiveData` names (`SKILL.md` § The timeline,
 ### 1. Read the runs
 
 For each of Intake, Triage, Build, Land and Watch itself, read its runs since the last tick
-(`environments.md` § Runs), and check that `gh api rate_limit` answers. Sort them into **live**
-(pending, running) and **dead** (failed, cancelled, or past its bound):
+(`environments.md` § Runs, every page back to the last tick), and check that `gh api rate_limit`
+answers. Sort them into **live** (pending, running, paused), **held** (skipped: the runtime did
+not start that fire, and under a provider's refusal it keeps the wake and replays it when the
+provider answers) and **dead** (failed, cancelled, or past its bound):
 
 | Routine | Past its bound when |
 |---|---|
@@ -30,7 +32,7 @@ For each of Intake, Triage, Build, Land and Watch itself, read its runs since th
 | Build | running for more than two hours, and no task of its issue's `## Plan` ticked in the last two hours (the same section): each task is pushed to the draft before it is ticked (`build.md` § 6), so the draft's last push and the issue's activity show the last tick |
 | Intake, Land | running for more than 3 hours (Land hands over before, `land.md` § Waiting for checks) |
 
-*Done when* every run since the last tick is live, dead or completed.
+*Done when* every run since the last tick is live, held, dead or completed.
 
 ### 2. Read the pipe
 
@@ -53,8 +55,10 @@ A piece of work is **held** when a live run is on it:
 | Live run | Holds |
 |---|---|
 | Land | the pull request carrying `factory:landing` whose status comment was updated in the last 60 minutes |
-| Build, started by a trigger | the issue whose move to In progress is the last one before the run started; started by a push, the issue whose `pullRequests` names that draft |
-| Triage, started by a trigger | the issue created or returned to Backlog last before the run started |
+| Build or Triage, started by a trigger on an issue | the issue its row's `recordId` names; a row with none, the issue whose move into the stage's status is the last one before the run started |
+| Build, started by a push | the issue whose `pullRequests` names that draft |
+| any stage, `paused` | the same work as when it ran: it waits on a person's answer or on its provider (`SKILL.md` § Neighbours) |
+| a held fire, newer than every run that ended on its issue | the issue its row's `recordId` names: the runtime replays it, so a relaunch would run it twice. Held for 2 hours, it is a stopped stage (§ 4) |
 | any run Watch launched | the target of the `ops_relaunch` signal Watch wrote for it |
 
 A run woken by a push is no neighbour (`SKILL.md` § Neighbours): it holds nothing.
@@ -76,6 +80,7 @@ A stage is **stopped** when a row holds:
 | Build, Land or Triage has work in its pipe and no run that ended well for 2 hours, counted in the hours your own clock ticks | its last run that ended well |
 | a symptom of § Repairs still holds 2 hours after it began, with no run on it | the time that row gives it |
 | GitHub refuses the factory's account on two ticks in a row | the first refusal |
+| a required check is red on a target branch for 2 hours | its first red run |
 
 **An outage opens once.** A sign with no open outage in memory: write the outage in memory, then
 tell the project's first active maintainer with `send`, no question, and a direct Slack message
@@ -143,7 +148,11 @@ and on a Monday the sweep's launch answered a run id.
 | a Ready issue a person moved there after its newest `screening` row | Triage | « a person released this issue » |
 | a Backlog issue with no `screening` row for 30 minutes, or one whose newest is older than 7 days | Triage | « triage this issue » |
 | two open pull requests citing one issue | nobody | report both links; write `signal`, `Rule: duplicate_pull_request` |
-| a required check red on a target branch | nobody | report it first; pull requests waiting on it are held, not stranded |
+| a required check red on a target branch for less than 2 hours | nobody | report it first; pull requests waiting on it are held, not stranded |
+| a required check red on a target branch for 2 hours, counted from its first red run | Triage, on the issue below | file it once (§ Filing): `type: bug`, `priority: p1_urgent`, on that repository's project, its `## Problem` naming the check, the first red run and the commit it ran on, with a `signal` on it, `Rule: target_red_unowned`. An open issue that already names that check is the owner: add the new run to its `context`. Then « triage this issue », and name the issue in the outage of § 4 |
+
+A dead run the runtime already replays (a newer run of its routine on the same `recordId`,
+whatever its status) is the runtime's: it gets its `signal` below and no relaunch.
 
 A dead run gets one `signal` on its issue first: `Rule: run_died`, the run's id, its error and how
 long it ran. A run that died with nothing on the issue also gets its `attempt` row, `Cause:
@@ -161,6 +170,12 @@ symptom), then launch with one paragraph of facts, in this order:
   10:13 », « run b5c1 failed after 41 minutes: bridge closed »).
 - **Step:** the quoted step of § Repairs, with the `Next:` line or the conflicted files when there
   are any.
+
+**What the runs show outranks what an error says.** An error may name a date (a limit that
+« resets » on a day, a key valid again at an hour): that date is a claim. One run of the routine
+that ended well after the error proves the cause gone: relaunch its stranded work at this tick,
+and close the outage. While no run has ended well since, relaunch one target as the probe and the
+rest once it ends well.
 
 Five relaunches per tick at most, dead runs first. A target relaunched at the last tick with no row
 from its owner since is not relaunched again: it opens the report as « relaunch brought nothing ».
