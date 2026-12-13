@@ -231,7 +231,12 @@ A `full` issue stays one issue for every person and every stage.
 ## 5. Verdict
 
 Write the `screening` row first (`subject: github:owner/repo@<sha>` of the repository the work
-lives in, every other repository read listed with its sha in `body`), then act:
+lives in, every other repository read listed with its sha in `body`), then act. Its `Scripts:`
+line quotes the exit code § 1 to § 3 each got on this issue, as
+`Scripts: freshness <n>, duplicates <n>, saga-scan <n>`, one line per repository read: a verdict
+rests on what the scripts printed, and the exits prove they ran. A script that did not run, or
+that exited on its error code (§ Scripts), leaves no verdict and no `screening` row: a refusal
+(`SKILL.md` § Refusals), `Rule: environment_broken`, naming the script and its output.
 
 | Verdict | When | Then |
 |---|---|---|
@@ -255,9 +260,10 @@ instead of a Build run. The body of a `close` row states the command that produc
 quotes the line of the issue that no longer holds, so the next reader re-runs it rather than
 re-litigates it.
 
-*Done when* the `screening` row reads back with its `Verdict:` and `Size:`, and the issue shows
-the status that verdict names: `closed` with its `closeReason`, Paused under its `checkpoint`
-row, or ready-routed to § 6.
+*Done when* the `screening` row reads back with its `Verdict:`, its three exits under `Scripts:`
+and its `Size:`, and the issue shows the status that verdict names: `closed` with its
+`closeReason`, Paused under its `checkpoint` row, or ready-routed to § 6. No verdict leaves the
+issue in Backlog (`workflow.md`, Statuses).
 
 ## 6. The agent brief
 
@@ -331,6 +337,8 @@ Decision sent or the launch case. For the sweep, one table (issue, finding, evid
 ## Red flags
 
 - closing on a claim you read rather than a line a script printed;
+- a verdict whose `Scripts:` line lacks one of the three exits;
+- an issue left in Backlog under this run's `screening` row, to wait for a date or a person;
 - `overtaken` without naming the change that overtook it;
 - `ready` on an issue whose target file tops the saga list;
 - a launch with a grant, a creator or an answer you did not check against `maintainers`;

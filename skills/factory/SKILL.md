@@ -30,13 +30,19 @@ wake names the work, and the run woken on it owns it: no field is written on an 
 1. **A wake that names an issue or a pull request:** work that one and no other, to one exit of
    your stage, and end. Leave every other issue of the pipe to its own wake.
 2. **A clock wake** names nothing: the run is the **net** under the events. Read your routine's
-   runs (`environments.md` § Runs). While another one is pending or running, end the run: that
-   neighbour, or Watch, has the pipe. Alone, list your stage's pipe (`workflow.md`) by `priority`
-   (`p1_urgent` to `p4_low`, empty last), then `createdAt`, oldest first, and take the head.
-3. An empty pipe ends the run at once: its report says the pipe was empty.
+   runs (`environments.md` § Runs). For Triage and Build, while another one is pending or
+   running, end the run: that neighbour, or Watch, has the pipe. Land's net ends for no live run:
+   each pull request carries its own hold, so it yields one pull request at a time (`land.md`
+   § 3). List your stage's pipe (`workflow.md`) by `priority` (`p1_urgent` to `p4_low`, empty
+   last), then `createdAt`, oldest first, and take the head.
+3. **The net drains its pipe.** Once the head reaches one of your stage's endings, list the pipe
+   again and take its new head, until the pipe is empty or the run has worked an hour, after
+   which it starts no new piece: a net that takes one piece per wake never reaches a low
+   priority behind the higher ones. A burst of issues that wakes Triage once is drained the same
+   way. A Decision sent ends the run where it is (§ Sending).
+4. An empty pipe ends the run at once: its report says the pipe was empty.
 
-Triage's passes that ask nothing may take up to five issues; the first that needs a person ends
-the run after its checkpoint. Land lands the pull request of its wake to the end in one run.
+Land lands the pull request of its wake to the end in one run.
 
 Ready is reached by Triage's route or by a person. A routine makes a move `workflow.md` gives to a
 person only as that file allows, and Build takes an In progress issue only when its launch holds
@@ -54,6 +60,9 @@ A **neighbour** is another live run of the factory; two on one piece of work is 
 - **A PR's `factory:` labels** (§ Pull requests): read them before taking it, set them as you work.
 - **Watch sees every run**: it launches the owner on work no live run is on, relaunches a run that
   died, and tells a person when a stage stops. A stage run never launches another routine.
+- **A run that waits holds its work.** A run that is `paused`, on a person's answer or on its
+  provider, holds its issue or its pull request as a running one does: no neighbour takes that
+  work and Watch relaunches nothing on it.
 - **Two hours of work** end a Triage run as a failure (`timeout`), and a Build run that ticked no
   task of its plan in the last two hours. A Build run that dies resumes at the first unticked task.
 - **Two neighbours on one piece of work**: the one that noticed writes `Rule: two_runs`, and ends.
@@ -229,7 +238,7 @@ Human evidence never overrides a safety gate.
 
 A run that cannot act on the issue of its wake (no facts, a missing tool, an unlaunched move, open
 child issues, a blocked issue) writes a `signal` with its `Rule:` and ends. It writes that signal on
-an issue once: a run meeting the same refusal while that signal is the issue's newest row whose
+an issue once, as every signal is (`timeline-kinds.md` § Signal rules): a run meeting the same refusal while that signal is the issue's newest row whose
 `stage` is not `watch`, with no person's gesture since, stops for a person with a `decision`
 checkpoint instead. Watch writes a row before each relaunch, so its rows never reset the count.
 
@@ -261,7 +270,9 @@ it ends, so the next run starts from it.
 
 **Labels** are the state a glance reads, for people, Watch and every neighbour; the ledger stays
 the timeline. Set them with `gh pr edit -R <owner/repo> <N> --add-label … --remove-label …`,
-creating a missing one with `gh label create`.
+creating a missing one with `gh label create`. Read the pull request's labels first and write only
+the difference, every change of one moment in one command: a label event can start the
+repository's workflows, and their end wakes Land on its own write.
 
 | Label | Means | Set by | Removed by |
 |---|---|---|---|

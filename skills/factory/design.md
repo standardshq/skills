@@ -146,7 +146,8 @@ contest.
 
 **The evidence base.** Search by concepts and synonyms: live code and current docs in the
 checkout, git history, and the workspace's issues, open and closed. Read the shelf first: the
-issues closed `wont_do`, and every stored `preview` row whose `Verdict:` is `reject` or `park`.
+issues closed `wont_do`, with the `Revisit when:` of each, and every stored `preview` row whose
+`Verdict:` is not `candidate`.
 Weighing a question the workspace already answered costs a run to reach the same verdict. Keep
 the queries and the places searched.
 
@@ -155,7 +156,8 @@ Run `issue-families.mjs --input <file> --project <id> --issue <id>` (in `scripts
 what this spec serves, overlaps or leaves for each.
 
 Classify availability, with evidence, as exactly one of: `absent`, `partial`, `already present`,
-`previously rejected`, `parked`. A missing search result is not proof of `absent`.
+`previously rejected` (quoting its `Revisit when:` when it has one). A missing search result is
+not proof of `absent`.
 
 **Product fit.** Durable value needs at least one concrete source:
 

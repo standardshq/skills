@@ -41,6 +41,7 @@ The answer resumes the run that asked. `read decision:<id>` for the answer, `ans
 | drawing it together in a sitting | the `ruling` | it stays Paused for the sitting |
 | the person says, in their own words, that they take the work | the `ruling`, which quotes their direction | Human, `waitingOn` the person who answered, so Needs you shows it |
 | the exit, picked or said in the person's own words (an answer that gives the work up) | the `ruling` | Closed, `closeReason` `wont_do` unless the answer names refuted, overtaken or duplicate; close its open PRs with a comment naming the ruling |
+| the person sets the work aside until a date or an event, in their own words | the `ruling`, with a line `Revisit when:` quoting that date or event | Closed, `closeReason: wont_do`, its open PRs left open with a comment naming the ruling: Backlog holds no wait (`workflow.md`, Statuses), and the person reopens the issue when the time comes |
 | any other answer to a Build checkpoint | the `ruling` | In progress: the answer is the launch (`workflow.md` § Launch), and the next Build run starts from it |
 | any other answer to a Land checkpoint whose PR is open | the `ruling` | In review; Land's next run judges it again |
 | any other answer | the `ruling` | Backlog: Triage takes rulings first and routes by `Resume at:` |

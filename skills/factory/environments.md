@@ -33,16 +33,21 @@ Where a skill names the skills folder, a path under `/workspace/skills/`, or a v
 
 ## Runs
 
-A run reads the runs of a routine and, for Watch, starts one. Use the tool your list holds:
+A run reads the runs of a routine and, for Watch, starts one, with the record verbs alone
+(`standards_search`, `standards_read` and `standards_start` on a harness):
 
-| To | Today | Once agents and routines live in the verbs |
-|---|---|---|
-| find a routine's id | `list_agents` | `search` with `kinds: ["routine"]` |
-| read a routine's runs (status, start, end, source, error) | `list_routine_runs` | `read` of `routine:<id>` with `include: ["runs"]` |
-| start a run with a context | `launch_routine` (`id`, `prompt`) | `start` with `target: "routine:<id>"` and `text`; add `on: "github:<owner>/<repo>#<N>"` to run on a pull request's own conversation |
+| To | Call |
+|---|---|
+| find a routine's id | `search` with `kinds: ["routine"]` |
+| read a routine's runs | `read` with `refs: ["routine:<id>"]` and `include: ["runs"]`: 20 per page, newest first. Each row has `id`, `status`, `startedAt`, `completedAt`, `source` (`schedule`, `trigger` or `launch`), `recordId` (the issue whose event woke it, when one did) and `error` |
+| start a run with a context | `start` with `target: "routine:<id>"` and `text`; add `on: "github:<owner>/<repo>#<N>"` to run on a pull request's own conversation |
 
-A run with neither tool reads no runs: on its clock wake it acts as if alone, and says so in its
-report.
+A full page carries a `nextCursor`: pass it back as `cursor` and read on, until a page reaches
+the time you read back to (your run's start for a net, the last tick for Watch). One page is
+never the whole answer for a routine that ran more than 20 times.
+
+A run whose `read` refuses runs reads none: on its clock wake it acts as if alone, and says so in
+its report.
 
 **`gh` outside a checkout:** your working directory is rarely a clone, so pass `-R <owner/repo>`
 to every `gh pr` and `gh issue` command. The machine's `gh` may be older than its docs: a JSON
@@ -110,4 +115,5 @@ A **harness** runs a routine with the person's own coding agent and provider acc
 - **Intake** stays on Standards: anyone in the channel can write to it, so it reads code and runs
   nothing the repository ships (`intake.md` § Reading the code).
 - **Land** uses another model than **Build**, so the judge does not share the author's blind spots.
-  With a single provider, pick another of its models.
+  With a single provider, pick another of its models. Land's fixer is the one subagent it runs on
+  Build's model (`land.md` § 7); its judge and its demoer run on Land's own.

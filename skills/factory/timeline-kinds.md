@@ -10,7 +10,7 @@ Stored rows may carry an older stage name or a kind no longer written (`preview`
 
 | `kind` | Written by | `subject` | Body opens with | Attributes | Means |
 |---|---|---|---|---|---|
-| `screening` | Triage | `github:owner/repo@<sha>` of the default branch read | `Verdict:` ready, close or checkpoint; `Ruling consumed:` the `ruling` row, or none; `Launch:` small and safe or approved and launched, with its grant, when it launched; `Size:` small, standard or full | `outcome` the verdict | what the issue asserts, re-resolved against today's branch, and the route taken |
+| `screening` | Triage | `github:owner/repo@<sha>` of the default branch read | `Verdict:` ready, close or checkpoint; `Scripts:` the exit code of each of Triage's three scripts on this issue (`triage.md` § 5); `Ruling consumed:` the `ruling` row, or none; `Launch:` small and safe or approved and launched, with its grant, when it launched; `Size:` small, standard or full | `outcome` the verdict | what the issue asserts, re-resolved against today's branch, and the route taken |
 | `checkpoint` | the run that sent a Decision | `decisions:<id>` | the labelled lines of `SKILL.md` § The checkpoint row | `round` for a Land checkpoint | a run stopped for a person |
 | `ruling` | the run that asked, or the sitting, on an answer; Triage, for a person's move to Ready | `decisions:<id>`, or none for a move | `Decision-maker:`, `Recorded by:`, `Source:` (`decisions:<id>` and the date, or the conversation and its date), `Resume at:`; `Superseded by:` the gesture, when one came first | none | a person's answer, quoted verbatim under the question, with the defaults taken unasked one per line. A move to Ready is written as "proceed as last scoped", with who moved it and when |
 | `attempt` | the run that could not deliver; Watch, for a run that died without a row | the PR or branch head, when there is one | `Outcome:` failed or timeout; `Cause:` change or environment; `Next:` what the next run should do | `outcome` | a failed execution: what was tried, why it failed, what to try next. Only `Cause: change` increments `failedAttempts` (`SKILL.md` § Three tries) |
@@ -22,6 +22,12 @@ Stored rows may carry an older stage name or a kind no longer written (`preview`
 
 One name per fault, so a fault is counted. Use the name that fits; a fault none fits gets a new
 short name, added here in the same change.
+
+**A signal is written once per fault.** Before writing one, read the issue's newest `signal` of
+that `rule`. When it names the same subject and no row or person's gesture after it shows the
+fault gone, the fault is already written: write nothing, and name that row in your report. A
+fault that ended and came back is a new one. `run_died`, `ops_relaunch`, `flaky_check` and
+`unblocked` name an event, so each event has its row.
 
 | `rule` | The fault |
 |---|---|
@@ -39,7 +45,9 @@ short name, added here in the same change.
 | `fix_after_merge` | a fix pushed or owed on a pull request already merged |
 | `decision_unsendable` | a Decision the run owed and could not send |
 | `unroutable_ruling` | a `ruling` whose `Resume at:` names no stage that can take it (written by Triage) |
-| `target_red` | a required check red on the target branch itself |
+| `target_red` | a required check red on the target branch itself; `subject` the branch, `github:owner/repo@<branch>`, so one red has one row per waiting issue |
+| `same_model_judge` | a verdict written by a judge on the model that wrote the head (written by Land) |
+| `target_red_unowned` | a target branch red for 2 hours with no issue that owns the repair (written by Watch, on the issue it files) |
 | `flaky_check` | a check red on a step the diff cannot reach, twice |
 | `run_died` | a run that failed or was interrupted with its work unfinished (written by Watch) |
 | `ops_relaunch` | Watch relaunched a stage on work no live run held, with its context |

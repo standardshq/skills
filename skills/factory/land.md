@@ -17,6 +17,25 @@ on the issue's timeline and said on the PR, so a person reading either sees the 
 § Pull requests and its labels, § The timeline, § Repository facts) and wins when this file
 disagrees.
 
+## A wake that brings nothing
+
+A run woken on a pull request reads it before anything else: `gh pr view -R <owner/repo> <N>
+--json state,isDraft,body,labels,headRefOid,autoMergeRequest`, its `<!-- factory:land -->` comment,
+and its issue with the issue's newest `verdict` and `ruling` rows. On the first row that matches,
+the run ends there, having written nothing: no label, no comment, no row. Its report names the
+row.
+
+| The pull request | Why the wake brings nothing |
+|---|---|
+| a draft whose body carries `<!-- factory:build -->`, while its issue's `## Plan` holds a task not ticked, or holds no `## Plan` yet | Build is mid-plan, and its checks are red by design between a red test and its fix: whatever the checks, a review or a launch's context say, Land writes no verdict and sends no fixer |
+| carries `factory:landing`, its status comment updated less than 60 minutes ago | a neighbour holds it (§ 3) |
+| open, its newest `verdict` on the current head, no `ruling` newer than that verdict, and the state that verdict left still standing: `factory:waiting`; or `factory:go` with auto-merge enabled; or `factory:changes` where no fixer runs (§ 7) | nothing moved since Land left it: the wake is the echo of Land's own write, or a workflow whose end changes no state |
+
+Every other wake goes on to § 1. A pull request merged, closed or dropped by the queue is always
+work (§ 2, § 3).
+
+*Done when* the run ended on a row with nothing written, or no row matched.
+
 ## 1. Preflight
 
 Once per run, before anything is written: for each repository of the factory (`projects` records
@@ -24,8 +43,8 @@ with a `fullName`), `gh auth status` and `gh repo view <fullName> --json name`, 
 can fetch. Pass `-R <owner/repo>` to every `gh` command: your working directory is not a checkout.
 
 A failure: one `signal` row for the run, on the issue you would have taken (or none when the pipe is
-empty), `Rule: environment_broken`, naming what is missing. Write nothing else, end. The next run
-tries again.
+empty), `Rule: environment_broken`, naming what is missing, written once (`timeline-kinds.md`
+§ Signal rules). Write nothing else, end. The next run tries again.
 
 *Done when* every repository answers, or the run ended on its one signal.
 
@@ -52,7 +71,7 @@ Then align the issue's status with its open PR, whoever left it behind:
 
 | The issue of an open PR is | Do |
 |---|---|
-| any status, its only open PR a draft whose body carries `<!-- factory:build -->` | nothing: Build is still working on it (`build.md` § 6) |
+| any status, its only open PR a draft whose body carries `<!-- factory:build -->` | nothing: Build is still working on it (`build.md` § 6), and the draft takes no tier of § 3 |
 | In review | nothing |
 | Backlog, Ready, In progress, Done or Closed | `status: in_review`: the open PR is the work, whoever left the issue behind |
 | Paused | nothing: it waits on a person (§ 3 reads its answer) |
@@ -101,8 +120,9 @@ still carries `waitingOn`, nor any of its PRs `factory:waiting`.
 
 Woken on a pull request, that PR is your work: find its tier below and go on. A wake because the
 merge queue removed it (`dequeued`) is tier 3 at once. The net takes the
-head of this order, inside each tier by its issue's `priority`, then the PR's age. A PR is judged
-whatever state its issue was left in.
+head of this order, inside each tier by its issue's `priority`, then the PR's age, and when that
+PR reaches an exit of the run it takes the next (`SKILL.md` § One wake, one piece of work). A PR
+is judged whatever state its issue was left in.
 
 1. **A head to judge:** a PR that is not a draft, whose issue is In review, whose head has no
    `verdict` row (`subject: github:owner/repo#N@<sha>`), its checks concluded or still running
@@ -116,7 +136,8 @@ whatever state its issue was left in.
 
 **A PR a neighbour is on:** `factory:landing` with a status comment (§ 4) updated less than 60
 minutes ago. A run woken on it leaves it and ends; the net skips it and takes the next PR of the
-order, ending only when every PR of the order is held or none is left. Otherwise
+order, ending only when every PR of the order is held or none is left. That label is the only
+hold Land yields to: another live Land run, on another PR, takes nothing from the net. Otherwise
 the PR is yours: add `factory:landing`, write the status comment, and read the issue with
 `read-recipe.md`. The exit is applied by the run that asked (`decisions.md` § Answer): it closes
 the open PRs itself.
@@ -190,8 +211,10 @@ otherwise.
 
 **Target red:** a required check red on the head that is also red on the latest run of
 `targetBranch` is the target's fault, and no entry of this verdict. Say `waiting on <targetBranch>`
-in the status comment, write one `signal` (`Rule: target_red`) naming the check, and hand over
-(§ Waiting for checks). It costs no round, and no fixer runs on it.
+in the status comment, write its `signal` (`Rule: target_red`, `subject` the target branch) naming
+the check and the time of its first red run, once per red (`timeline-kinds.md` § Signal rules),
+and hand over (§ Waiting for checks). It costs no round, and no fixer runs on it; Watch gives a
+red that lasts its owner (`watch.md` § Repairs).
 
 **Machinery red:** a failed check whose failing step the diff cannot reach (a refused artifact or
 download, a runner port already bound, a flake the repository tracks) is rerun once with the
@@ -211,6 +234,13 @@ protected row waits on a person again by § 6:
 
 Otherwise dispatch the judge: one fresh subagent running `evaluate` on the dossier, as its § 3
 says.
+
+**The judge's model is never the author's.** Land's routine is set on another model than Build's
+(`environments.md` § Choosing one). Read both routines' `model` once per run (`environments.md`
+§ Runs, the `read` of `routine:<id>`); when they are the same, name another model of your
+provider for the judge, which your sub-agent tool lets you do. With no other model to name, the
+verdict's findings open with the line `Judge: on the author's model`, and the issue gets a
+`signal`, `Rule: same_model_judge`, so Watch reports it until a person sets the routines apart.
 
 - **Round 1:** every count that sits on the target, in `evaluate`'s order.
 - **Rounds 2 to 6:** the later-round form of `SOLO.md`: the previous verdict's entries, the
