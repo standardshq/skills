@@ -1,15 +1,19 @@
 # Vendored skills
 
-Source: [mattpocock/skills](https://github.com/mattpocock/skills) at commit `4ae2317`, `skills/engineering/<name>/`. Each folder carries the upstream licence as `LICENSE.mattpocock`. The `agents/openai.yaml` files are not vendored.
+Source: [mattpocock/skills](https://github.com/mattpocock/skills) at commit `4ae2317`, `skills/engineering/<name>/`. `factory` carries the upstream licence as `LICENSE.mattpocock`. The `agents/openai.yaml` files are not vendored.
 
-## implement
+## Folders removed after `1a5ddaa`
+
+Four folders vendored from that source stood in this repository until `factory` replaced them: `implement`, `tdd`, `diagnosing-bugs` and `pr`. `factory` carries what it kept of them (next section). What each had changed from upstream, in the names the skills had then (`git show 1a5ddaa:skills/<name>/SKILL.md` reads one):
+
+### implement
 
 - Removed `disable-model-invocation: true`.
 - Ticket reference is read through `working-on-issues` instead of "the issue tracker".
 - Commits on the issue's branch; states that `executing-issues` opens the pull request.
 - Dropped the `code-review` call.
 
-## tdd
+### tdd
 
 - `GLOSSARY.md` and ADRs read via the repository's rules (`working-on-issues`, `scripts/discover-repository.mjs`).
 - Seams come from the `## Seams` section of the issue's agent brief instead of being asked of the user; no brief seam means a `decision` checkpoint (`working-on-issues` § Stopping for a person).
@@ -17,12 +21,12 @@ Source: [mattpocock/skills](https://github.com/mattpocock/skills) at commit `4ae
 - Removed the `code-review` reference in "Rules of the loop".
 - `tests.md`, `mocking.md` unchanged.
 
-## diagnosing-bugs
+### diagnosing-bugs
 
 - `GLOSSARY.md` and ADRs read via the repository's rules (`working-on-issues`, `scripts/discover-repository.mjs`).
 - `scripts/hitl-loop.template.sh` unchanged.
 
-## pr
+### pr
 
 - `GLOSSARY.md` reference replaced by the repository's rules (`working-on-issues`, `scripts/discover-repository.mjs`).
 - `CREDITS.md` kept (Dex Horthy attribution).
@@ -37,8 +41,8 @@ Two sources, each with its licence in the folder (`LICENSE.superpowers`, `LICENS
   `skills/subagent-driven-development` (`SKILL.md`, `references/fix-loop.md`,
   `references/handling-reports.md`, `references/cannot-verify.md`, `references/batching.md`, and
   its three prompt templates).
-- mattpocock/skills at commit `4ae2317`, through the four folders vendored above as they stood in
-  this repository at `1a5ddaa`: `implement`, `tdd`, `diagnosing-bugs`, `pr`.
+- mattpocock/skills at commit `4ae2317`, through the four folders above as they stood in this
+  repository at `1a5ddaa`: `implement`, `tdd`, `diagnosing-bugs`, `pr`.
 
 `design.md`, from `brainstorming`:
 

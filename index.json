@@ -1,75 +1,11 @@
 [
   {
-    "name": "curating-requests",
-    "description": "Use when a Slack message wakes the Intake routine and must be judged before it enters the factory. Files one issue per independent request with origin slack in the project that owns it, points a request at an existing issue, asks the reporter in the thread, or declines, never twice for one request."
-  },
-  {
-    "name": "deciding-issues",
-    "description": "Decisions, the one way a factory run asks a person. Use when a run must stop for a ruling or a mockup, when its question is answered or expires, when Intake asks a reporter in Slack, or when a person starts a sitting to clear Paused issues."
-  },
-  {
-    "name": "designing-issues",
-    "description": "Use when screening routes a full issue to design, or a ruling resumes one at design. Holds the design conversation with the person who asked, on cards, writes the design into the issue, stops on a Decision for its approval, then writes its tasks as child issues."
-  },
-  {
-    "name": "diagnosing-bugs",
-    "description": "Diagnosis loop for hard bugs and performance regressions. Use when the user says \"diagnose\"/\"debug this\", or reports something broken/throwing/failing/slow."
-  },
-  {
     "name": "evaluate",
     "description": "Use when a pull request, an unpushed branch, or a written spec must be tried before it is trusted — one juror subagent tries every count the target calls for, one at a time, and returns one ranked verdict, nothing written to the code."
   },
   {
-    "name": "executing-issues",
-    "description": "Build stage. Use when the Build routine is woken or launched on an In progress issue, or on a push to the draft pull request it opened, and turns the issue into a pull request on a green gate, or into a Decision that names what is missing."
-  },
-  {
     "name": "factory",
     "description": "Use when running a factory routine (intake, triage, build, land or watch), or a sitting that clears Paused issues. Holds the contract every run follows and sends each stage to its own file."
-  },
-  {
-    "name": "implement",
-    "description": "Implement a piece of work based on a spec or set of tickets."
-  },
-  {
-    "name": "landing-pull-requests",
-    "description": "Land stage. Use when the Land routine wakes on a pull request event, a launch or its clock, to track that pull request as an In review issue, land it round after round (judge, fixer, an optional demo, merge) for at most six rounds short of go, label it and say each step on it, or close an issue whose every linked PR is merged."
-  },
-  {
-    "name": "operating-the-factory",
-    "description": "Ops stage. Use when the Ops routine runs a tick over the factory, to relaunch a run that died, hand stranded work back to the stage that owns it, or run the daily evaluation of the routines."
-  },
-  {
-    "name": "pr",
-    "description": "Use when writing a PR body."
-  },
-  {
-    "name": "previewing-features",
-    "description": "Use when screening routes a feature to preview, or a ruling resumes one at preview. Weighs the feature's durable value against its durable debt, writes the verdict candidate, park or reject as a preview row, and stops on a Decision for the maintainer's approval."
-  },
-  {
-    "name": "screening-issues",
-    "description": "Use when the Screening routine wakes on an issue created in or returned to Backlog or on its clock, or is launched by Ops on a person's release, a refresh or the weekly sweep. Re-resolves what the issue asserts against the target branch, closes what no longer holds, and routes the rest to Ready with an agent brief, to a launch, to preview, to design or to a Decision."
-  },
-  {
-    "name": "setting-up-the-factory",
-    "description": "Use when a person sets up Factory, adds a repository to it, changes its Slack channel, resets an old install, or asks why it skips a repository."
-  },
-  {
-    "name": "tdd",
-    "description": "Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests."
-  },
-  {
-    "name": "triaging-issues",
-    "description": "Use when a Screening run takes an issue whose `type` is empty or contradicted by a ruling. Classifies it as bug, enhancement, feature or chore from the issue's own text, keeps the reporter's cause as a hypothesis, and stops for a person when the text cannot settle the type."
-  },
-  {
-    "name": "watching-the-factory",
-    "description": "Pulse stage. Use when the Pulse routine ticks, or when a goal is created. Tells a person when a stage of the factory has stopped, launches Ready issues under an active goal, and proposes the day's launches on one card."
-  },
-  {
-    "name": "working-on-issues",
-    "description": "Contract of every factory run. Use when a routine takes the issue or pull request its wake names, checks its neighbours, stops for a person, writes a timeline row, labels a pull request, or reads a repository's rules."
   },
   {
     "name": "writing-skills",
