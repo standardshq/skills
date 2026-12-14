@@ -1,6 +1,6 @@
 /**
  * What the screening scripts share: the issues export the agent wrote with
- * its own record tools (`--input <file.json>`, shape in `screening-issues`
+ * its own record tools (`--input <file.json>`, shape in `triage.md`
  * § Scripts), git on a repository checkout, and the patterns an issue uses to
  * cite its evidence. The scripts never call the workspace: the sandbox holds
  * no workspace key.

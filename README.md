@@ -2,9 +2,11 @@
 
 The official skills of [Standards](https://standards.new), in the [Agent Skills](https://agentskills.io) format. Each skill is a folder at `skills/<name>/`, holding a `SKILL.md` and the files it uses.
 
-## The 17 skills
+## The skills
 
-`working-on-issues` is the shared base every routine reads. The stages run on events, with a clock as their net, each working one issue at a time. **Intake** listens on Slack (`curating-requests`, `triaging-issues`). **Screening** (`screening-issues`, `previewing-features`, `designing-issues`) re-checks an issue against the default branch, and holds the design conversation of a large one. **Build** (`executing-issues`, with `implement`, `tdd`, `diagnosing-bugs`, `pr`) turns a screened issue into a pull request. **Land** (`landing-pull-requests`, `evaluate`) takes it to merged. **Pulse** (`watching-the-factory`) tells a person when a stage stops and launches Ready issues under their goals. `deciding-issues` is the human interface: every question for the maintainer is a Decision, and `setting-up-the-factory` installs the whole loop.
+`factory` runs the five routines that carry an issue from a request to a merged pull request. **Intake** turns a Slack message or a recorded meeting into issues. **Triage** checks an issue against the default branch and leaves it Ready, Paused on a Decision, or Closed. **Build** turns an issue a person started into a pull request. **Land** judges that pull request and takes it to merged. **Watch** relaunches a run that died and reports a stage that stopped. Its `SKILL.md` holds the contract every run follows, and each stage reads its own file.
+
+`evaluate` is the judge Build calls on a spec and Land calls on a pull request. `writing-skills` is the guide for writing a skill of this catalog.
 
 ## Adding a skill to a workspace
 
