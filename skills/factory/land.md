@@ -142,12 +142,17 @@ the PR is yours: add `factory:landing`, write the status comment, and read the i
 `read-recipe.md`. The exit is applied by the run that asked (`decisions.md` § Answer): it closes
 the open PRs itself.
 
+**Name the run's record:** once the PR is yours, call `name_run_record` with its issue's id, so
+the run shows on that issue in Standards. Once per run: the net names the issue of the first PR
+it takes, and `already_named` is a success. A run that is not offered the tool goes on without it.
+
 **The round** of the head, at most 6: one more than the `changes` `verdict` rows on this PR newer
 than the last person's gesture (a status move or a `ruling`). A go costs no round: a head that
 moves after a go (a bot rewriting it, its author pushing, the target branch merged in) is judged
 again on the same round.
 
-*Done when* the PR carries your `factory:landing` and status comment and you know its head, its
+*Done when* the PR carries your `factory:landing` and status comment, the run names its issue
+where the tool is offered, and you know its head, its
 round, and which tier took it (tier 3 goes to § 6), or nothing is yours and every merged or closed
 PR's issue is settled.
 
