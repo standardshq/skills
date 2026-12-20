@@ -8,7 +8,15 @@ Read applicable repository rules and any designated review adapter (including do
 
 Prepare one read-only dossier with the diff or spec, affected callers, relevant contracts and exact tests. Identify risk triggers from behavior and the paths it reaches, including unchanged dependencies. For a spec inspect the proposed behavior. Share a safe file path where available, otherwise send the necessary excerpts. Never forward secrets. Each juror may inspect relevant code beyond the map. Do not have every juror fetch the whole PR or rerun the same checks.
 
+Measure code at the frozen head against its merge base. Inspect the complete zero-context diff with rename detection. Count added and deleted executable or declarative source lines, including SQL and operational scripts. Count a file only if it contributes such a line. Exclude blank and comment-only lines, documentation, examples in prose, changelogs, changesets, generated output, snapshots, fixtures, lockfiles, assets and pure moves. Report tests separately. Never use GitHub's aggregate additions, deletions or file count as code volume. For mixed files count only executable changes. If uncertain, report the size as unknown.
+
+Inspect excluded files for risk even when they contribute zero code lines. Prompts, agent instructions, permissions, workflow changes, dependencies, migrations, removed tests and published contracts can alter behavior. Report the reason for review depth independently of size.
+
 ## 2. Select the jury
+
+For prose-only or mechanical changes with no behavior, contract, instruction or risk change, use one independent reader to verify accuracy, references and scope. Stop there unless a real risk appears. For other changes select the groups below. Line count alone never activates a specialist.
+
+Deepen only the affected paths. For authority or data boundaries trace a crossing and a denied case. For irreversible writes or migrations verify failure and rollback. For shared state reproduce a competing operation or retry. For a hot path check the bound at realistic scale. Require evidence before clearing these risks even for one changed line. A broad review needs multiple independent risks, not a large diff.
 
 | Juror | Sections of CHARGES.md | When |
 | --- | --- | --- |

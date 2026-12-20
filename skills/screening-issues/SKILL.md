@@ -162,7 +162,7 @@ code, so a vague request counts as much as a long one.
 
 | Size | Bound | Before the code |
 |---|---|---|
-| `small` | about 50 changed lines, no withheld path, no trigger, nothing vague | the brief (§ 6) |
+| `small` | about 50 changed source lines excluding documentation, tests, generated output, blank lines and comments, no withheld path, no trigger, nothing vague | the brief (§ 6) |
 | `standard` | one reviewable change, no trigger | the brief, with a `## Plan` of a few lines: the way taken and why |
 | `full` | several days of work, a request that leaves open what the person wants, or any trigger with a design still open | a design the maintainer approved (`designing-issues`) |
 
