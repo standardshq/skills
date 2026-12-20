@@ -29,7 +29,7 @@ Only organization admins can move `stable`, and it must stay an ancestor of `mai
 ## Contributing
 
 1. Add `skills/<name>/SKILL.md`. Its `name` equals the folder's.
-2. Run `python3 scripts/build-index.py` to refresh `index.json`.
+2. Run `python3 scripts/build-index.py` to refresh `index.json` and copy the evaluator into both standalone methods. Edit the evaluator in `skills/evaluate`. The index check also detects stale copies.
 3. Open a pull request. CI validates each skill with `skills-ref` and checks the index.
 
 ## License

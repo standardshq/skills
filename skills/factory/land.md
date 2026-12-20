@@ -237,8 +237,7 @@ protected row waits on a person again by § 6:
 - any other answer: `Outcome: changes`, its words, quoted and attributed, the one entry, and the
   fixer's brief (§ 7).
 
-Otherwise dispatch the judge: one fresh subagent running `evaluate` on the dossier, as its § 3
-says.
+Otherwise coordinate the independent judges directly using `evaluate` § 3. Dispatch the selected jurors in parallel and consolidate their reports into one verdict.
 
 **The judge's model is never the author's.** Land's routine is set on another model than Build's
 (`environments.md` § Choosing one). Read both routines' `model` once per run (`environments.md`
@@ -247,9 +246,8 @@ provider for the judge, which your sub-agent tool lets you do. With no other mod
 verdict's findings open with the line `Judge: on the author's model`, and the issue gets a
 `signal`, `Rule: same_model_judge`, so Watch reports it until a person sets the routines apart.
 
-- **Round 1:** every count that sits on the target, in `evaluate`'s order.
-- **Rounds 2 to 6:** the later-round form of `SOLO.md`: the previous verdict's entries, the
-  fixer's answers to them, and `git diff <judged sha>..<head>`, nothing else.
+- **Round 1:** one reviewer per selected group, working independently on the same head.
+- **Rounds 2 to 6:** one reviewer for prior findings, responses and the delta. Reopen the jury if scope, base or risks changed materially.
 
 A red required check is a `blocking` entry of any round, with its failed step quoted.
 

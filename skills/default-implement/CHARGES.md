@@ -1,13 +1,8 @@
 # Charges
 
-One section per count. Try each seated count under its own section, one at a
-time.
+Read only the assigned sections and the common evidence rules below.
 
 ## What every juror owes
-
-Report each finding under the count whose section it answers, and close a
-count before opening the next: a count tried while another is still open gets
-the reading of neither.
 
 **Refute before you report.** For each candidate, spend a real attempt on the
 argument that it is wrong: find the guard elsewhere that already covers it, the
@@ -65,12 +60,7 @@ one, the logger that must be used instead of `console`, the dependency
 direction between layers, the file naming the project insists on, the
 subsystems it has removed and forbids reintroducing.
 
-Where the project documents no rule for what the diff does, try it against the
-smell baseline of Fowler's *Refactoring*, ch. 3: **Mysterious Name**, **Feature
-Envy**, **Data Clumps**, **Primitive Obsession**, **Repeated Switches**,
-**Shotgun Surgery**, **Divergent Change**, **Message Chains**, **Refused
-Bequest**. A documented rule always wins over a smell, and a smell is `noted`
-unless it makes someone act wrongly.
+For changes to an external API, tool, protocol or version floor, verify the specific assumption against the pinned version and authoritative documentation. Report broken compatibility, unsupported behavior or an actual removal. Ignore newer alternatives that do not affect the target.
 
 On a spec: the contradiction to hunt is with a decision already taken — a rule
 in those instructions, a ruling recorded in an issue, an architecture the spec
@@ -294,31 +284,6 @@ Refutation to attempt: the path is cold, the set is bounded and small, the
 child is not memoised so identity does not matter, or the cost is already paid
 upstream.
 
-## state-of-the-art
-
-Confront the work with what the upstream projects say **now**. Search only
-sources that carry authority: official documentation, release notes and
-changelogs, deprecation notices, RFCs and specifications, the repository or
-issue tracker of the library itself, and posts written by its maintainers.
-Vendor blogs, tutorials, aggregator listicles and content farms are not
-evidence and are not cited.
-
-Identify every external API, library and platform feature the change relies on,
-then establish for each: is it current, is it deprecated, has the recommended
-shape changed since it was written. Read the installed version before charging
-an idiom as outdated — check the lockfile, and read the sources or agent guide
-shipped in the dependency itself, because a project that pins a prerelease is
-holding an idiom on purpose.
-
-A finding here cites a URL and the version or date the source carries. Without
-that citation there is no finding.
-
-On a spec: the charge is a design that solves by hand what the platform now
-provides, or that builds on something announced as going away.
-
-Refutation to attempt: the pinned version predates the change you found, or the
-project deliberately holds the older shape.
-
 ## blast-radius
 
 Prosecute what the change reaches beyond its own surface.
@@ -395,34 +360,4 @@ already has.
 Refutation to attempt: the existing code is close but its contract genuinely
 differs, or coupling the two would bind things that must move separately.
 
-## elegance
-
-Prosecute what could be deleted with nothing lost. The strongest finding this
-count returns is a smaller diff that does the same thing.
-
-- **Dead flexibility** — a parameter, option, hook or generic that no caller
-  uses. Built for a future nobody has asked for.
-- **The clever path** — a construct that takes a second reading, where a plain
-  one reads once and behaves identically.
-- **Premature abstraction** — an interface, base class or indirection layer
-  with exactly one implementation.
-- **Ceremony** — state that could be derived, a synchronisation that a
-  computed value removes, an intermediate object that only forwards.
-- **The unexplained constant** — a number or string that decides behaviour and
-  carries no name.
-
-Name the concrete deletion or replacement, not a preference. "This would read
-better" is not a finding; "these fourteen lines collapse to this call, same
-behaviour" is.
-
-Style already enforced by a formatter or linter is not yours — the machine has
-it, and spending attention there costs the counts that need it.
-
-Rank `to fix` at the highest: this count judges quality, not defect, and a
-verdict that blocks on taste stops being read.
-
-On a spec: the charge is a design carrying moving parts that its own acceptance
-criteria never exercise.
-
-Refutation to attempt: the flexibility has a named caller coming in the same
-milestone, or the simple version fails a case the diff handles.
+Flag unnecessary indirection only when a specific caller, failure mode or maintenance burden demonstrates harm. Omit cosmetic simplifications and formatter preferences.
