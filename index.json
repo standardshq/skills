@@ -8,6 +8,22 @@
     "description": "Decisions, the one way a factory run asks a person. Use when a run must stop for a ruling or a mockup, when its question is answered or expires, when Intake asks a reporter in Slack, or when a person starts a sitting to clear Paused issues."
   },
   {
+    "name": "default-implement",
+    "description": "Use only when the Factory has no selected or repository implement method. Implement an authorized issue or a requested fix and verify the resulting revision."
+  },
+  {
+    "name": "default-intake",
+    "description": "Use only when the Factory has no selected or repository intake method. Capture an incoming request, check for duplicates and link the responsible repositories."
+  },
+  {
+    "name": "default-review",
+    "description": "Use only when the Factory has no selected or repository review method. Review an exact pull request revision and record an independent verdict."
+  },
+  {
+    "name": "default-triage",
+    "description": "Use only when the Factory has no selected or repository triage method. Qualify a request against the repository and define testable acceptance criteria."
+  },
+  {
     "name": "designing-issues",
     "description": "Use when screening routes a full issue to design, or a ruling resumes one at design. Holds the design conversation with the person who asked, on cards, writes the design into the issue, stops on a Decision for its approval, then writes its tasks as child issues."
   },
