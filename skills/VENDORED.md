@@ -131,3 +131,7 @@ the file names:
 
 Not a catalog skill: the factory-build bench uses them as its reference arm, the interactive
 design session the Build routine is measured against.
+
+## default-implement and default-review
+
+The implementation folder adapts the Factory plan, task loop, reviewer templates, tests and mocking guidance described above. It carries both upstream licences. The two folders each ship the evaluation from this repository's `evaluate` directory as `evaluate.md`, `CHARGES.md` and `SOLO.md` so either skill can run independently.
