@@ -21,6 +21,21 @@ def rendered():
     return json.dumps(entries, indent=2, ensure_ascii=False) + "\n"
 
 
+# Ship ordinary files so either method can be installed alone. Keep the
+# standalone evaluator as the single source and check both copies in CI.
+for filename in ("SKILL.md", "CHARGES.md", "SOLO.md"):
+    source = (ROOT / "skills" / "evaluate" / filename).read_text(encoding="utf-8")
+    if filename == "SKILL.md":
+        source = source.split("---", 2)[2].lstrip()
+    for folder in ("default-implement", "default-review"):
+        target = ROOT / "skills" / folder / ("evaluate.md" if filename == "SKILL.md" else filename)
+        if "--check" in sys.argv:
+            if not target.exists() or target.read_text(encoding="utf-8") != source:
+                sys.exit(f"{target.name} in {folder} is stale: run python3 scripts/build-index.py")
+        else:
+            target.write_text(source, encoding="utf-8")
+
+
 if "--check" in sys.argv:
     if INDEX.read_text(encoding="utf-8") != rendered():
         sys.exit("index.json is out of date: run python3 scripts/build-index.py")

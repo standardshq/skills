@@ -220,7 +220,7 @@ request counts as much as a long one. § Launch reads it against `autoLaunchSize
 
 | Size | Bound |
 |---|---|
-| `small` | about 50 changed lines, no withheld path, no trigger, nothing vague |
+| `small` | about 50 changed source lines excluding documentation, tests, generated output, blank lines and comments, no withheld path, no trigger, nothing vague |
 | `standard` | one reviewable change, no trigger |
 | `full` | several days of work, a request that leaves open what the person wants, or any trigger |
 

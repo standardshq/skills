@@ -33,7 +33,7 @@
   },
   {
     "name": "evaluate",
-    "description": "Use when a pull request, an unpushed branch, or a written spec must be tried before it is trusted — one juror subagent tries every count the target calls for, one at a time, and returns one ranked verdict, nothing written to the code."
+    "description": "Review a pull request, branch or spec with independent parallel jurors selected by impact, then return one evidence-backed verdict."
   },
   {
     "name": "executing-issues",
