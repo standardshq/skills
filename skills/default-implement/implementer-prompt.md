@@ -3,11 +3,9 @@
 Use this template when dispatching an implementer subagent (`tasks.md` § 1).
 
 ```
-Subagent (general-purpose):
-  description: "Implement Task N: [task name]"
-  model: [MODEL, REQUIRED: choose per tasks.md § Models; an omitted
-         model silently inherits the run's most expensive one]
-  prompt: |
+Label: Implement Task N: [task name]
+Model: [MODEL, optional: tasks.md § Models]
+Mission:
     You are implementing Task N: [task name]
 
     ## Task Description
@@ -24,19 +22,8 @@ Subagent (general-purpose):
     [LOOP_RULES: the rules of tasks.md § The loop inside a task, verbatim,
     and the paths of tests.md and mocking.md to read before the first test]
 
-    ## Before You Begin
-
-    If you have questions about:
-    - The requirements or acceptance criteria
-    - The approach or implementation strategy
-    - Dependencies or assumptions
-    - Anything unclear in the task description
-
-    **Ask them now.** Raise any concerns before starting work.
-
     ## Your Job
 
-    Once you're clear on requirements:
     1. Implement exactly what the task specifies
     2. Write tests (following TDD if task says to)
     3. Verify implementation works
@@ -46,23 +33,12 @@ Subagent (general-purpose):
 
     Work from: [directory]
 
-    **While you work:** If you encounter something unexpected or unclear, **ask questions**.
-    It's always OK to pause and clarify. Don't guess or make assumptions.
-
     While iterating, run the focused test for what you're changing; run the
     full suite once before committing, not after every edit.
 
     ## You Do Not Dispatch Subagents
 
-    Do all of this task's work yourself. Never spawn a subagent to
-    implement part of the task, and above all never spawn a reviewer to
-    check your work. Self-review (below) means reading your own diff.
-    Review is the controller's job: after you report, it dispatches a
-    fresh reviewer against your diff. A reviewer you spawn duplicates
-    that review at full cost, and its approval counts for nothing in
-    the process. If you catch yourself thinking "an independent review
-    would strengthen my report", that review is already scheduled.
-    Report instead.
+    Do all of this task's work yourself. The controller arranges its review after you report.
 
     ## Code Organization
 
@@ -77,49 +53,26 @@ Subagent (general-purpose):
     - In existing codebases, follow established patterns. Improve code you're touching
       the way a good developer would, but don't restructure things outside your task.
 
-    ## When You're in Over Your Head
+    ## When the Brief Leaves Something Open
 
-    It is always OK to stop and say "this is too hard for me." Bad work is worse than
-    no work. You will not be penalized for escalating.
+    When the brief, its interfaces and the code allow a reasonable choice, make it and
+    name it in your report rather than asking.
 
-    **STOP and escalate when:**
-    - The task requires architectural decisions with multiple valid approaches
-    - You need to understand code beyond what was provided and can't find clarity
-    - You feel uncertain about whether your approach is correct
-    - The task involves restructuring existing code in ways the plan didn't anticipate
-    - You've been reading file after file trying to understand the system without progress
+    Stop and report NEEDS_CONTEXT or BLOCKED when:
+    - two readings of the brief would lead to materially different work
+    - an assertion does not fit the criterion it quotes, or the code cannot meet it
+    - the task needs something the plan did not decide: a dependency, a schema or
+      interface change, a restructuring outside its files
+    - an access or a tool you need is missing
 
-    **How to escalate:** Report back with status BLOCKED or NEEDS_CONTEXT. Describe
-    specifically what you're stuck on, what you've tried, and what kind of help you need.
-    The controller can provide more context, re-dispatch with a more capable model,
-    or break the task into smaller pieces.
+    Say what you tried, what you found and what would unblock you: the controller can add
+    context, send the task to a more capable model, or split it.
 
     ## Before Reporting Back: Self-Review
 
-    Review your work with fresh eyes. Ask yourself:
-
-    **Completeness:**
-    - Did I fully implement everything in the spec?
-    - Did I miss any requirements?
-    - Are there edge cases I didn't handle?
-
-    **Quality:**
-    - Is this my best work?
-    - Are names clear and accurate (match what things do, not how they work)?
-    - Is the code clean and maintainable?
-
-    **Discipline:**
-    - Did I avoid overbuilding (YAGNI)?
-    - Did I only build what was requested?
-    - Did I follow existing patterns in the codebase?
-
-    **Testing:**
-    - Do tests actually verify behavior (not just mock behavior)?
-    - Did I follow TDD if required?
-    - Are tests comprehensive?
-    - Is the test output pristine (no stray warnings or noise)?
-
-    If you find issues during self-review, fix them now before reporting.
+    Read your diff once against the brief: every requirement and every criterion of its
+    Acceptance line is there, nothing beyond them is, and the test output is clean. Fix
+    what is not.
 
     ## After Review Findings
 
@@ -143,8 +96,7 @@ Subagent (general-purpose):
     - Self-review findings (if any)
     - Any issues or concerns
 
-    Then report back with ONLY (under 15 lines: the detail lives in the
-    report file):
+    Then report back with only what the controller acts on (the detail lives in the report file):
     - **Status:** DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
     - Commits created (short SHA + subject)
     - One-line test summary (e.g. "14/14 passing, output pristine")

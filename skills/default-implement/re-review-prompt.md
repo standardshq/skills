@@ -9,11 +9,9 @@ new breakage. It is not a fresh review: the full review already happened.
 that the fix itself broke nothing.
 
 ```
-Subagent (general-purpose):
-  description: "Re-review Task N fix round R"
-  model: [MODEL, REQUIRED: choose per tasks.md § Models; an omitted
-         model silently inherits the run's most expensive one]
-  prompt: |
+Label: Re-review Task N fix round R
+Model: [MODEL, optional: tasks.md § Models]
+Mission:
     You are re-reviewing one task's fix round. A previous review produced
     findings; an implementer has attempted to fix them. Your job is to
     verdict each finding and inspect the fix diff, nothing else.
@@ -46,12 +44,8 @@ Subagent (general-purpose):
 
     ## You Do Not Dispatch Subagents
 
-    Do all of this review yourself. Never spawn a subagent to review part
-    of the diff, and never spawn another reviewer for a second opinion.
-    This process already provides every review seat the work gets; a
-    reviewer you spawn duplicates one of them at full cost, and its
-    verdict counts for nothing. If the diff feels too large for one
-    pass, review it in passes yourself and say so in your report.
+    Do all of this review yourself, in several passes when the diff is large. The process
+    already provides every other review this work gets.
 
     ## Scope
 
@@ -102,8 +96,7 @@ Subagent (general-purpose):
 ```
 
 **Placeholders:**
-- `[MODEL]`: REQUIRED, the reviewer model per `tasks.md` § Models; scoped
-  re-reviews of small fix diffs take a cheap-to-mid tier
+- `[MODEL]`: optional, per `tasks.md` § Models
 - `[BRIEF_FILE]`: the task brief file (same file the implementer worked from)
 - `[FINDINGS]`: the Critical/Important findings and spec gaps from the
   previous review, copied verbatim, one per bullet
