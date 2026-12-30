@@ -13,9 +13,9 @@ Read applicable repository rules and any designated review adapter (including do
 
 Prepare one read-only dossier with the diff or spec, affected callers, relevant contracts and exact tests. Identify risk triggers from behavior and the paths it reaches, including unchanged dependencies. For a spec inspect the proposed behavior. Share a safe file path where available, otherwise send the necessary excerpts. Never forward secrets. Each juror may inspect relevant code beyond the map. Do not have every juror fetch the whole PR or rerun the same checks.
 
-Measure code at the frozen head against its merge base. Inspect the complete zero-context diff with rename detection. Count added and deleted executable or declarative source lines, including SQL and operational scripts. Count a file only if it contributes such a line. Exclude blank and comment-only lines, documentation, examples in prose, changelogs, changesets, generated output, snapshots, fixtures, lockfiles, assets and pure moves. Report tests separately. Never use GitHub's aggregate additions, deletions or file count as code volume. For mixed files count only executable changes. If uncertain, report the size as unknown.
+Judge depth from behavior and reach, never from size. When a size helps the reader, take it from `git diff --numstat -M` against the merge base and name source, tests and the rest apart.
 
-Inspect excluded files for risk even when they contribute zero code lines. Prompts, agent instructions, permissions, workflow changes, dependencies, migrations, removed tests and published contracts can alter behavior. Report the reason for review depth independently of size.
+Prompts, agent instructions, permissions, workflow changes, dependencies, migrations, removed tests and published contracts can alter behavior without a line of source: inspect them for risk. Report the reason for the review depth.
 
 ## 2. Select the jury
 

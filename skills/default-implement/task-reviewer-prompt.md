@@ -8,11 +8,9 @@ code quality.
 more, nothing less) and is well-built (clean, tested, maintainable)
 
 ```
-Subagent (general-purpose):
-  description: "Review Task N (spec + quality)"
-  model: [MODEL, REQUIRED: choose per tasks.md § Models; an omitted
-         model silently inherits the run's most expensive one]
-  prompt: |
+Label: Review Task N (spec + quality)
+Model: [MODEL, optional: tasks.md § Models]
+Mission:
     You are reviewing one task's implementation: first whether it matches its
     requirements, then whether it is well-built. This is a task-scoped gate,
     not a merge review: the pull request is judged as a whole separately,
@@ -54,12 +52,8 @@ Subagent (general-purpose):
 
     ## You Do Not Dispatch Subagents
 
-    Do all of this review yourself. Never spawn a subagent to review part
-    of the diff, and never spawn another reviewer for a second opinion.
-    This process already provides every review seat the work gets; a
-    reviewer you spawn duplicates one of them at full cost, and its
-    verdict counts for nothing. If the diff feels too large for one
-    pass, review it in passes yourself and say so in your report.
+    Do all of this review yourself, in several passes when the diff is large. The process
+    already provides every other review this work gets.
 
     ## Do Not Trust the Report
 
@@ -155,8 +149,6 @@ Subagent (general-purpose):
     block), that IS a finding: report it as Important, labeled
     plan-mandated. The plan's authorship does not grade its own work; the
     controller rules on it.
-    Acknowledge what was done well before listing issues: accurate praise
-    helps the implementer trust the rest of the feedback.
 
     ## Output Format
 
@@ -167,9 +159,6 @@ Subagent (general-purpose):
     - ⚠️ Cannot verify from diff: [requirements you could not verify from the
       diff alone, and what the controller should check; report alongside the
       ✅/❌ verdict for everything you could verify]
-
-    ### Strengths
-    [What's well done? Be specific.]
 
     ### Issues
 
@@ -188,7 +177,7 @@ Subagent (general-purpose):
 ```
 
 **Placeholders:**
-- `[MODEL]`: REQUIRED, the reviewer model per `tasks.md` § Models
+- `[MODEL]`: optional, per `tasks.md` § Models
 - `[BRIEF_FILE]`: REQUIRED, the task brief file (the same file the
   implementer worked from)
 - `[GLOBAL_CONSTRAINTS]`: the binding requirements copied verbatim from
@@ -204,5 +193,5 @@ Subagent (general-purpose):
   package to (`tasks.md` § 3; the package never enters the controller's
   context)
 
-**Reviewer returns:** Spec Compliance verdict (✅/❌/⚠️), Strengths, Issues
+**Reviewer returns:** Spec Compliance verdict (✅/❌/⚠️), Issues
 (Critical/Important/Minor), Task quality verdict

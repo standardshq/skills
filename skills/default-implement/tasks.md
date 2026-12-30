@@ -1,16 +1,17 @@
 # Tasks
 
-Execute the plan by dispatching a fresh implementer subagent per task and a task review (spec
-compliance and code quality) after each. No review of the whole branch closes the plan: Land
-judges the pull request once, with a judge that did not write it.
+Execute the plan one task at a time, in its order. You hold the plan, the spec and the code you
+have read, so do a task yourself unless handing it over pays. Land judges the finished pull
+request with a judge that did not write it.
 
-**Why subagents:** you delegate tasks to specialized agents with isolated context. By precisely
-crafting their instructions and context, you ensure they stay focused and succeed at their task.
-They should never inherit your run's context or history: you construct exactly what they need.
-This also preserves your own context for coordination work.
+**When to dispatch an implementer:** the task is sizeable, its brief and its interfaces are enough
+to build it, and its reading would crowd out what you need to coordinate the rest. A child starts
+from its mission alone, so it pays again for the reading you have done. Do a small task, or one
+that leans on what you just read, in this run: § The loop inside a task applies to you too.
 
-**Core principle:** fresh subagent per task + task review (spec + quality) = high quality, fast
-iteration.
+**When a task gets its own reviewer** (§ 3): a child built it, or it touches permissions, tenant
+isolation, money, stored data or a migration. Check any other task yourself against its
+**Acceptance** line and its tests before ticking it.
 
 The controller coordinates the work. The calling routine owns all writes to the issue,
 draft and remote branch. Honor its scope, retry limits, decisions and permissions.
@@ -26,13 +27,15 @@ Keep a temporary ledger in a private folder outside the clone (`<scratch>`).
 Record the repository, base, head, review verdict and checks per task. The durable
 checkpoints are the boxes under `## Plan` and the issue evidence. Reconcile both
 against the remote branch before resuming. If a reviewed task landed before its
-box was ticked, verify its exact head, independent review and tests before marking
+box was ticked, verify its exact head, the review it owed and its tests before marking
 it complete. Without proof, review the existing diff before redoing any work.
 
 ## Models
 
-Use the available orchestration tools within the routine's permissions. Select an
-available model suited to each task when supported. Keep the reviewer independent.
+Use the available orchestration tools within the routine's permissions. Name no model by
+default: on Standards, a child with none gets one from the router. Name one only to send a
+task that came back BLOCKED, or a fix loop that stalls, to a more capable model. Keep the
+reviewer independent.
 Read each template before dispatch. Give the worker access only to the scoped
 brief, relevant source and evidence. Never pass credentials or private histories.
 
@@ -45,8 +48,6 @@ the first test:
 - **Red before green.** Write the failing test first, then only enough code to pass it. Add no
   code for a test that does not exist yet, and no speculative feature.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review, not to the red to green
-  cycle.
 - **The assertions are the plan's.** The dispatch carries, word for word, the last point of
   `plan.md` § Assertions come from acceptance.
 - **Tests at the seam.** A test calls the public interface the task's test step calls, in the
@@ -66,13 +67,8 @@ Everything you paste into a dispatch prompt, and everything a subagent prints ba
 resident in your context for the rest of the run and is re-read on every later turn. Hand
 artifacts over as files.
 
-**Waiting on dispatched subagents:** never poll a wait interface with short timeouts, and never
-sit in one silent, open-ended wait either. While you have local work (the record, packaging the
-next review, reading reports), keep working; child results arrive on their own. When you are
-genuinely idle, wait in bounded stretches (five to ten minutes, where your platform allows), and
-between stretches reconcile your live children: list them, and chase any that finished without
-reporting. A bounded stretch keeps nearly all of a long wait's efficiency while guaranteeing a
-stuck or lost child is noticed within minutes, not at the end of the run.
+**Waiting on a child:** ask for its result when you dispatch it (on Standards, `wait: true`) and
+let the turn pause: the result wakes it. Never poll a child or set a timer.
 
 ### 1. Dispatch the implementer
 
@@ -94,10 +90,7 @@ fix-round diffs need it.
 - A dispatch prompt describes one task, not the run's history. Paste no accumulated prior-task
   summary ("state after Tasks 1-3") into later dispatches: a fresh subagent needs its task, the
   interfaces it touches, and the global constraints. Nothing else.
-- The dispatch carries the no-subagents contract (it is in the implementer template): the
-  implementer never dispatches subagents, not helpers, and never a reviewer. Review arrives from
-  you, after the report. Every reviewer a worker spawns duplicates the task review you dispatch
-  anyway: a full extra review seat per task.
+- A child dispatches nobody: its review comes from you, after the report.
 - If an earlier task parked a finding in the area this task touches, carry that `context` line
   in the dispatch.
 - Record the implementer's agent identity from the dispatch result: fix-loop rounds 1-3 resume
@@ -132,9 +125,9 @@ evidence names the command run and its output.
 
 ### 3. Review the task
 
-Per-task reviews are task-scoped gates. Never skip the task review, and never accept a report
-missing either verdict: spec compliance and task quality are both required. Implementer
-self-review never replaces the task review; both are needed.
+Per-task reviews are task-scoped gates. A task that owes a review is never ticked without one,
+and a report missing either verdict is not a review: spec compliance and task quality are both
+required.
 
 - Hand the reviewer its diff as a file, the **review package**: `git log --oneline BASE..HEAD`,
   `git diff --stat BASE..HEAD` and `git diff -U10 BASE..HEAD`, redirected to one file of
@@ -154,11 +147,8 @@ self-review never replaces the task review; both are needed.
   concrete, task-specific reason.
 - The implementer's report carries the test evidence: a reviewer re-runs no test the implementer
   already ran on the same code.
-- Let the reviewer raise every finding: never instruct a reviewer to ignore or not flag a
-  specific issue. If you believe a finding would be a false positive, adjudicate it in the fix
-  loop. If the prompt you are writing contains "do not flag," "don't treat X as a defect," "at
-  most Minor," or "the plan chose", stop: you are pre-judging, usually to spare yourself a review
-  loop.
+- Give the reviewer these inputs and no opinion on a finding you expect. It raises everything it
+  sees; you rule on each finding in the fix loop.
 
 **"Cannot verify from diff" items.** The reviewer may report ⚠️ items: requirements that live in
 unchanged code or span tasks. They do not block the rest of the review, but you resolve each one
@@ -174,9 +164,9 @@ gap.
 ### 4. The fix loop
 
 Only blocking findings send a task back: the loop triggers when the review reports spec ❌, any
-Critical or Important finding, or a ⚠️ item you confirmed as a real gap. Read this section again
-before every round: it holds the round cap, the breaker, and the line each round writes, and
-your memory of it does not survive compaction.
+Critical or Important finding, or a ⚠️ item you confirmed as a real gap. If the context was
+compacted since you read this section, read it again before the next round: it holds the round
+cap and the breaker.
 
 Before the loop starts, two routes leave it immediately:
 
@@ -218,8 +208,7 @@ minors: they never extend the loop.
 **After each round,** append to the ledger:
 `Task <N>: fix round <R>/5 (<X> addressed, <Y> open: <finding one-liners>; commits <a7>..<b7>)`
 
-Never fix findings yourself in the controller run: your context stays clean for coordination,
-and controller fixes skip review.
+A fix you make yourself owes the same re-review as a fix a child made.
 
 **The breaker.** When round 5's re-review still leaves findings open, stop dispatching.
 Record any unresolved finding with supporting evidence. If a concern is refuted,
@@ -230,7 +219,7 @@ incomplete. Return the evidence to the routine. Never park a required fix to adv
 
 ### 5. Complete the task
 
-After both verdicts pass, verify the exact head and test evidence. Have the routine
+Once the review or your own check passes, verify the exact head and test evidence. Have the routine
 push only the reviewed commits to the authorized branch and confirm the remote
 revision. Tick only the completed task under `## Plan`, preserving concurrent edits.
 Record the range, checks, review and any deferred minor observations. Read back the

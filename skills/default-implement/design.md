@@ -6,4 +6,4 @@ For a small change, write the smallest design that fixes the behavior. For a mat
 
 Identify the most likely trap. Check callers, access rules, migrations, rollback and compatibility where relevant. Separate facts, reversible technical choices and unresolved product decisions. Preserve prior decisions. Return material ambiguity to the routine before implementation.
 
-Keep the spec with the issue. Have an independent reader check that a builder can execute it without guessing. Evaluate the resulting spec against the trusted revision via [evaluate.md](evaluate.md) before committing to a plan.
+Write the spec under `## Spec` of the issue `body`, every other section kept word for word: [plan.md](plan.md) reads it there. Evaluate it against the trusted revision via [evaluate.md](evaluate.md) before committing to a plan: its omission section covers what a builder would have to guess.
