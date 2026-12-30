@@ -40,7 +40,7 @@ node agents.mjs score runs/agents/<variant>
 same workflow and `write: false`: the check that the rubric still tells a Factory skill
 from a raw draft. A target `a.md+b.md` is one case of two files: `a.md` as `SKILL.md`, `b.md`
 beside it under its own name, with the id `<folder of a>-<name of b>`
-(`../../skills/factory/SKILL.md+../../skills/factory/intake.md` gives `factory-intake`).
+(`../factory-build/factory/SKILL.md+../factory-build/factory/intake.md` gives `factory-intake`).
 
 ## House style, compared
 

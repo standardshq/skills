@@ -3,7 +3,7 @@
 Measures whether the factory's autonomous Build routine writes as good a spec and plan as an
 interactive design session. The reference arm runs superpowers' brainstorming then
 writing-plans, answered by a simulated human; the candidate arm runs Build from
-`skills/factory` on the same issue, asking that same human only what it needs and one Decision
+`factory/` on the same issue, asking that same human only what it needs and one Decision
 on a feature. A pairwise judge compares the two specs and plans; a fact judge counts what each
 spec keeps. Design: `docs/superpowers/specs/2026-12-03-factory-simplification-design.md` in
 the Standards repository, § The bench.
@@ -16,13 +16,14 @@ the Standards repository, § The bench.
 | `cases/real/` | real issues pinned to a commit of their repository: git-ignored, never published |
 | `fixtures/acme-notes/` | a small dependency-free notes package the synthetic cases run on |
 | `reference/` | superpowers 7.0.2's `brainstorming`, its builder check and `writing-plans`, unchanged, with their licence |
+| `factory/` | the former `factory` skill, without its scripts: the default candidate, and the word table, stage cases and cold-read texts the checks read |
 | `control/build.md` | Build's eight steps and nothing else: the candidate's harness without its design and plan guides |
 | `bench.mjs` | the scoring functions, and the CLI that prepares runs and scores what they wrote |
 | `arm.workflow.js` | the Claude Code workflow that runs one arm: worker turns per run, a simulated human answering from the card |
 | `judge.workflow.js` | the workflow that judges: one pairwise judge per pair, one fact judge per run |
 | `coldread.workflow.js` | the cold read: two fresh readers per card, one judge holding the skill's answer table |
 
-The arms: `reference`, `candidate` (`--skill`, `../../skills/factory` by default), `control`
+The arms: `reference`, `candidate` (`--skill`, `factory/` by default), `control`
 (the eight steps alone, which the reference must beat for the bench to discriminate) and
 `mutant` (the candidate with the Decision paragraph of `build.md` cut out, which the gate must
 catch). The candidate and the mutant also get `skills/evaluate` as `evaluate/` beside `skill/`,
@@ -92,8 +93,8 @@ Build checkpoint, a Land checkpoint and any other, so it holds `Build` for an ar
 or `Land` for a stage run of that name and `Triage` for any other stage, and for `--from` the
 entry's own `stage` reduced the same way, or `unknown` when it has none. The arm must be a plain
 name (letters, digits, `_`, `-`), since its folder is removed; then
-`cards.json` (the ids), `reader.md` and `conditions.md` from `skills/factory/cold-read.md`, and
-`answers.md`, the `## Answer` section of `skills/factory/decisions.md` (or of `--answers`).
+`cards.json` (the ids), `reader.md` and `conditions.md` from `factory/cold-read.md`, and
+`answers.md`, the `## Answer` section of `factory/decisions.md` (or of `--answers`).
 
 ```bash
 node bench.mjs cards runs/<pass> candidate

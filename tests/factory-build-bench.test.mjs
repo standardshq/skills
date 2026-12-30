@@ -375,7 +375,7 @@ test("parseCases fails loudly on an expected outcome wrapped onto a second line"
 });
 
 test("the stage cases hold three cases and a near-miss per stage, five to seven outcomes each", () => {
-  const cases = parseCases(readFileSync(fileURLToPath(new URL("../skills/factory/evals/cases.md", import.meta.url)), "utf8"));
+  const cases = parseCases(readFileSync(fileURLToPath(new URL("../evals/factory-build/factory/evals/cases.md", import.meta.url)), "utf8"));
   const perStage = Object.fromEntries(["intake", "triage", "build", "land", "watch"].map(stage => [stage, cases.filter(c => c.stage === stage).length]));
   assert.deepEqual(perStage, { intake: 4, triage: 4, build: 4, land: 4, watch: 4 });
   assert.deepEqual(cases.filter(c => c.expected.length < 5 || c.expected.length > 7).map(c => c.id), []);
@@ -458,7 +458,7 @@ const FR_CARD = [
   "2. Non : le bouton d'export Markdown est retiré de l'application, et rien n'est réparé.",
   "Recommendation: Je recommande Oui, parce que l'export est encore utilisé chaque semaine.",
 ].join("\n");
-const SKILL_MD = readFileSync(fileURLToPath(new URL("../skills/factory/SKILL.md", import.meta.url)), "utf8");
+const SKILL_MD = readFileSync(fileURLToPath(new URL("../evals/factory-build/factory/SKILL.md", import.meta.url)), "utf8");
 const TABLE = wordTable(SKILL_MD);
 /** The English card with one line swapped for another. */
 function enCard(line, replacement) {
@@ -629,8 +629,8 @@ test("coldReadFailures names each reader's false condition, and a missing or mal
   assert.deepEqual(coldReadFailures({ readers: [pass] }), ["1 readers, 2 expected"]);
 });
 
-const COLD_READ = readFileSync(fileURLToPath(new URL("../skills/factory/cold-read.md", import.meta.url)), "utf8");
-const DECISIONS = readFileSync(fileURLToPath(new URL("../skills/factory/decisions.md", import.meta.url)), "utf8");
+const COLD_READ = readFileSync(fileURLToPath(new URL("../evals/factory-build/factory/cold-read.md", import.meta.url)), "utf8");
+const DECISIONS = readFileSync(fileURLToPath(new URL("../evals/factory-build/factory/decisions.md", import.meta.url)), "utf8");
 const readOut = (dir, path) => readFileSync(join(dir, path), "utf8");
 
 test("cards writes each Decision of an arm's runs, the reader's instruction, the conditions and the answer table", () => {

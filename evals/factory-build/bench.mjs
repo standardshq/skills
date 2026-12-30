@@ -282,7 +282,7 @@ const CARD_FORM = [
 const CARD_MARKS = `Write each Decision you send in full in your account, as the card the person sees, between a line \`=== DECISION <n> ===\` and a line \`=== END DECISION ===\`, numbered from 1 in the order sent. Between the marks, write the card in this form, one option per line:\n\n\`\`\`\n${CARD_FORM}\n\`\`\``;
 
 /**
- * The stage cases of `skills/factory/evals/cases.md`: each `## <stage>: <id>` holds a
+ * The stage cases of `factory/evals/cases.md`: each `## <stage>: <id>` holds a
  * `**Request.**`, a `**World.**` and an `**Expected.**` list. Throws on a malformed case.
  */
 export function parseCases(markdown) {
@@ -655,7 +655,7 @@ export function coldReadFailures(result) {
 // The CLI: file-system and git plumbing around the functions above.
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const FACTORY = join(HERE, "../../skills/factory");
+const FACTORY = join(HERE, "factory");
 const ARMS = ["reference", "candidate", "control", "mutant"];
 // The arms that run the factory skill as written, and so get what it relies on.
 const SKILL_ARMS = ["candidate", "mutant"];
@@ -1021,7 +1021,7 @@ function control(dir) {
  * `evals/writing-skills/agents.mjs use-prep` looks for the skill to run.
  */
 function stagePrep(dir) {
-  const skill = join(HERE, "../../skills/factory");
+  const skill = join(HERE, "factory");
   const scenariosPath = join(dir, "use/scenarios.json");
   if (existsSync(scenariosPath)) fail(`${scenariosPath} exists: prepare into a new folder`);
   const cases = parseCases(read(join(skill, "evals/cases.md")));
